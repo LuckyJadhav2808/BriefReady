@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 640" fill="none">
+  <rect width="800" height="640" fill="#12151c"/>
+  <path d="M0 80h800M0 160h800M0 240h800M0 320h800M0 400h800M0 480h800M0 560h800M80 0v640M160 0v640M240 0v640M320 0v640M400 0v640M480 0v640M560 0v640M640 0v640M720 0v640" stroke="#efe9de" stroke-opacity=".07"/>
+  <path d="M230 320 C295 320, 295 190, 360 190" stroke="#a3a2e6" stroke-width="2"/>
+  <path d="M230 320 C295 320, 295 450, 360 450" stroke="#a3a2e6" stroke-width="2" stroke-dasharray="6 4"/>
+  <path d="M520 190 C570 190, 570 320, 610 320" stroke="#57b8a6" stroke-width="2"/>
+  <path d="M520 450 C570 450, 570 320, 610 320" stroke="#57b8a6" stroke-width="2"/>
+  <rect x="70" y="286" width="160" height="68" fill="#1a1f27" stroke="#e4836a" stroke-width="2"/>
+  <rect x="360" y="156" width="160" height="68" fill="#1a1f27" stroke="#dda74e" stroke-width="2"/>
+  <rect x="360" y="416" width="160" height="68" fill="#1a1f27" stroke="#a3a2e6" stroke-width="2"/>
+  <rect x="610" y="286" width="130" height="68" fill="#1a1f27" stroke="#57b8a6" stroke-width="2"/>
+</svg>

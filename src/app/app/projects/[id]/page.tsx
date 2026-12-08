@@ -1,0 +1,665 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { useParams, useRouter } from "next/navigation";
+import {
+  Activity,
+  ArrowRight,
+  CheckCircle2,
+  Copy,
+  FileCheck2,
+  FolderKanban,
+  HelpCircle,
+  ListChecks,
+  MessageSquareMore,
+  Printer,
+  Settings2,
+  ShieldCheck,
+  Sparkles,
+} from "lucide-react";
+import {
+  Badge,
+  Button,
+  DialogModal,
+  EmptyState,
+  Field,
+  InfoTooltip,
+  Spinner,
+  inputClass,
+  useToast,
+} from "@/components/ui";
+import { api, ClientApiError, copyText } from "@/lib/client";
+import { useProject } from "@/lib/use-project";
+import { deliverableProgress } from "@/lib/brief";
+
+function formatActivityLabel(action: string): string {
+  return action
+    .replace(/\./g, " · ")
+    .replace(/_/g, " ");
+}
+
+export default function DossierPage() {
+  const { id } = useParams<{ id: string }>();
+  const router = useRouter();
+  const { data, loading, error, reload } = useProject(id);
+  const { node, ok, error: fail } = useToast();
+
+  const [editingMeta, setEditingMeta] = useState(false);
+  const [projName, setProjName] = useState("");
+  const [projClient, setProjClient] = useState("");
+  const [projStatus, setProjStatus] = useState<"draft" | "in_review" | "approved">("draft");
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  if (loading) {
+    return (
+      <div className="flex items-center gap-3 py-16 text-ink-3">
+        <Spinner /> Loading project overview…
+      </div>
+    );
+  }
+  if (error || !data) {
+    return (
+      <EmptyState
+        title="Could not open this project"
+        body={error ?? "Unknown error."}
+        code="404"
+      />
+    );
+  }
+
+  const {
+    project,
+    sources,
+    requirements,
+    questions,
+    deliverables,
+    baselines,
+    runs,
+    activity,
+  } = data;
+
+  const byClass = (c: string) => requirements.filter((r) => r.classification === c);
+  const confirmedCount = byClass("confirmed").length;
+  const unclearCount = byClass("unclear").length;
+  const missingCount = byClass("missing").length;
+  const openQuestions = questions.filter((q) => q.status === "open");
+  const answeredQuestions = questions.filter((q) => q.status === "answered");
+  const { done: delDone, total: delTotal, percent: delPercent } =
+    deliverableProgress(deliverables);
+
+  const readiness = [
+    {
+      label: "Source request logged",
+      done: sources.length > 0,
+      meta: sources.length > 0 ? `${sources[0].content.length} chars` : "Missing",
+      href: `/app/projects/${id}/evidence`,
+    },
+    {
+      label: "Requirements traced",
+      done: requirements.length > 0,
+      meta: `${confirmedCount} confirmed · ${unclearCount + missingCount} open`,
+      href: `/app/projects/${id}/evidence`,
+    },
+    {
+      label: "Clarifications resolved",
+      done: requirements.length > 0 && openQuestions.length === 0,
+      meta: openQuestions.length === 0 ? "All resolved" : `${openQuestions.length} open`,
+      href: `/app/projects/${id}/questions`,
+    },
+    {
+      label: "Project brief saved",
+      done: Boolean(data.brief),
+      meta: data.brief ? `${(data.brief.sections as unknown[]).length} sections` : "Not built",
+      href: `/app/projects/${id}/brief`,
+    },
+    {
+      label: "Baseline locked & ScopeGuard active",
+      done: baselines.length > 0,
+      meta: baselines.length > 0 ? `v${baselines[0].version} locked` : "Pending approval",
+      href: baselines.length > 0 ? `/app/projects/${id}/scopeguard` : `/app/projects/${id}/baseline`,
+    },
+  ];
+  const readinessDone = readiness.filter((r) => r.done).length;
+  const readinessPct = Math.round((readinessDone / readiness.length) * 100);
+  const nextStep = readiness.find((r) => !r.done) ?? readiness[readiness.length - 1];
+
+  const reanalyze = async () => {
+    setBusy(true);
+    try {
+      await api(`/api/projects/${id}/analyze`, { method: "POST", json: {} });
+      await reload();
+      ok("Analysis complete. Requirements, questions, and deliverables refreshed.");
+    } catch (e) {
+      fail(e instanceof ClientApiError ? e.message : "Could not run analysis.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const openSettings = () => {
+    setProjName(project.name);
+    setProjClient(project.client);
+    setProjStatus(
+      project.status === "approved" || project.status === "in_review"
+        ? project.status
+        : "draft",
+    );
+    setConfirmDelete(false);
+    setEditingMeta(true);
+  };
+
+  const totalReqs = requirements.length || 1;
+  const pctConfirmed = (confirmedCount / totalReqs) * 100;
+  const pctUnclear = (unclearCount / totalReqs) * 100;
+  const pctMissing = (missingCount / totalReqs) * 100;
+
+  return (
+    <div className="space-y-6">
+      {node}
+
+      {/* 1. Executive Project Header */}
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-rule pb-5">
+        <div>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="label text-ink-4">Project overview</span>
+            <Badge
+              tone={
+                project.status === "approved"
+                  ? "teal"
+                  : project.status === "in_review"
+                    ? "amber"
+                    : "neutral"
+              }
+            >
+              {project.status === "approved"
+                ? "Baseline approved"
+                : project.status === "in_review"
+                  ? "In review"
+                  : "Draft"}
+            </Badge>
+            <InfoTooltip label="Your single command center for this project: review readiness, trace the original client request, inspect recent activity, or run AI extraction.">
+              <button
+                type="button"
+                aria-label="About project overview"
+                className="inline-flex h-5 w-5 items-center justify-center rounded-full text-ink-4 hover:bg-surface-2 hover:text-ink"
+              >
+                <HelpCircle className="h-3.5 w-3.5" />
+              </button>
+            </InfoTooltip>
+          </div>
+          <h1 className="mt-2 font-display text-[clamp(1.75rem,3.4vw,2.5rem)] font-semibold leading-[1.05] tracking-[-0.02em] text-ink">
+            {project.name}
+          </h1>
+          <p className="mt-1.5 text-sm text-ink-3">
+            {project.client ? `Client: ${project.client}` : "No client recorded"} ·{" "}
+            {readinessDone} of {readiness.length} readiness milestones complete
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 no-print">
+          <Button variant="outline" onClick={() => void reanalyze()} disabled={busy || sources.length === 0}>
+            <Sparkles className="h-3.5 w-3.5" />
+            {busy ? "Analyzing…" : "Run AI analysis"}
+          </Button>
+          <Button variant="outline" onClick={() => window.print()}>
+            <Printer className="h-3.5 w-3.5" />
+            Print
+          </Button>
+          <Button variant="outline" onClick={openSettings}>
+            <Settings2 className="h-3.5 w-3.5" />
+            Settings
+          </Button>
+          <Link href={nextStep.href}>
+            <Button>
+              {readinessDone === readiness.length ? "Open ScopeGuard" : "Next step"}
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Button>
+          </Link>
+        </div>
+      </div>
+
+      {/* 2. 4-Card KPI Strip */}
+      <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <Link
+          href={`/app/projects/${id}/evidence`}
+          className="group flex flex-col justify-between rounded-2xl border border-teal/30 bg-teal-soft/45 p-4 transition-all hover:border-teal hover:shadow-[var(--shadow-sm)]"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-semibold uppercase tracking-wider text-ink-3">
+              Requirements
+            </span>
+            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-teal-soft text-teal">
+              <FileCheck2 className="h-3.5 w-3.5" />
+            </span>
+          </div>
+          <div className="mt-3">
+            <div className="font-display text-2xl font-semibold text-ink">
+              {requirements.length}
+            </div>
+            <div className="mt-2 flex h-1.5 w-full overflow-hidden rounded-full bg-bg/80">
+              {requirements.length > 0 && (
+                <>
+                  <div style={{ width: `${pctConfirmed}%` }} className="bg-teal" />
+                  <div style={{ width: `${pctUnclear}%` }} className="bg-amber" />
+                  <div style={{ width: `${pctMissing}%` }} className="bg-coral" />
+                </>
+              )}
+            </div>
+            <div className="mt-2 text-[0.6875rem] text-ink-3">
+              {confirmedCount} confirmed · {unclearCount} unclear · {missingCount} missing
+            </div>
+          </div>
+        </Link>
+
+        <Link
+          href={`/app/projects/${id}/questions`}
+          className="group flex flex-col justify-between rounded-2xl border border-amber/30 bg-amber-soft/45 p-4 transition-all hover:border-amber hover:shadow-[var(--shadow-sm)]"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-semibold uppercase tracking-wider text-ink-3">
+              Open Questions
+            </span>
+            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-amber-soft text-amber">
+              <MessageSquareMore className="h-3.5 w-3.5" />
+            </span>
+          </div>
+          <div className="mt-3">
+            <div className="font-display text-2xl font-semibold text-ink">
+              {openQuestions.length}
+            </div>
+            <div className="mt-2 text-[0.6875rem] text-ink-3">
+              {answeredQuestions.length} answered · {questions.length} total tracked
+            </div>
+          </div>
+        </Link>
+
+        <Link
+          href={`/app/projects/${id}/deliverables`}
+          className="group flex flex-col justify-between rounded-2xl border border-lavender/30 bg-lavender-soft/45 p-4 transition-all hover:border-lavender hover:shadow-[var(--shadow-sm)]"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-semibold uppercase tracking-wider text-ink-3">
+              Deliverables
+            </span>
+            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-lavender-soft text-lavender">
+              <FolderKanban className="h-3.5 w-3.5" />
+            </span>
+          </div>
+          <div className="mt-3">
+            <div className="flex items-baseline justify-between">
+              <span className="font-display text-2xl font-semibold text-ink">
+                {delDone} / {delTotal}
+              </span>
+              <span className="mono text-xs font-semibold text-ink-3">{delPercent}%</span>
+            </div>
+            <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-bg/80">
+              <div
+                className="h-full rounded-full bg-lavender transition-all"
+                style={{ width: `${delPercent}%` }}
+              />
+            </div>
+            <div className="mt-2 text-[0.6875rem] text-ink-3">Open Kanban board →</div>
+          </div>
+        </Link>
+
+        <Link
+          href={
+            baselines.length
+              ? `/app/projects/${id}/scopeguard`
+              : `/app/projects/${id}/baseline`
+          }
+          className="group flex flex-col justify-between rounded-2xl border border-rule bg-surface p-4 transition-all hover:border-ink-4 hover:shadow-[var(--shadow-sm)]"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-semibold uppercase tracking-wider text-ink-3">
+              Baseline &amp; Guard
+            </span>
+            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-surface-2 text-ink-2">
+              <ShieldCheck className="h-3.5 w-3.5" />
+            </span>
+          </div>
+          <div className="mt-3">
+            <div className="font-display text-2xl font-semibold text-ink">
+              {baselines.length ? `v${baselines[0].version}` : "Draft"}
+            </div>
+            <div className="mt-2 text-[0.6875rem] text-ink-3">
+              {baselines.length
+                ? `Locked ${new Date(baselines[0].approvedAt).toISOString().slice(0, 10)}`
+                : "Approve baseline to unlock ScopeGuard →"}
+            </div>
+          </div>
+        </Link>
+      </section>
+
+      {/* 3. Main 2-Column Command Center */}
+      <div className="grid gap-6 lg:grid-cols-[1.35fr_1fr]">
+        {/* Left: Original Client Request + Workflow Readiness */}
+        <div className="space-y-6">
+          {/* Workflow Readiness Checklist */}
+          <section className="rounded-2xl border border-rule bg-surface p-6 shadow-[var(--shadow-sm)]">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-rule pb-3">
+              <div className="flex items-center gap-2">
+                <ListChecks className="h-4 w-4 text-teal" />
+                <div>
+                  <div className="label text-ink-4">Workflow readiness</div>
+                  <p className="mt-0.5 text-xs text-ink-3">
+                    {readinessDone} of {readiness.length} milestones complete
+                  </p>
+                </div>
+              </div>
+              <Badge tone={readinessDone === readiness.length ? "teal" : "amber"}>
+                {readinessPct}% ready
+              </Badge>
+            </div>
+
+            <ul className="mt-3 divide-y divide-rule">
+              {readiness.map((step, i) => (
+                <li key={step.label}>
+                  <Link
+                    href={step.href}
+                    className="group flex items-center justify-between gap-3 py-3 transition-colors hover:text-teal"
+                  >
+                    <div className="flex min-w-0 items-center gap-3">
+                      <span
+                        className={`mono flex h-6 w-6 shrink-0 items-center justify-center rounded-full border text-[0.6875rem] font-bold ${
+                          step.done
+                            ? "border-teal/40 bg-teal-soft text-teal"
+                            : "border-rule bg-bg text-ink-4"
+                        }`}
+                      >
+                        {step.done ? <CheckCircle2 className="h-3.5 w-3.5" /> : i + 1}
+                      </span>
+                      <span className="truncate text-sm font-medium text-ink group-hover:text-teal">
+                        {step.label}
+                      </span>
+                    </div>
+                    <span className="mono shrink-0 text-[0.6875rem] text-ink-4 group-hover:text-teal">
+                      {step.meta} →
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          {/* Original Client Request */}
+          <section className="rounded-2xl border border-rule bg-surface p-6 shadow-[var(--shadow-sm)]">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-rule pb-3">
+              <div>
+                <div className="label text-ink-4">Original client request · immutable</div>
+                <p className="mt-1 text-xs text-ink-3">
+                  The verbatim source text every requirement, deliverable, and baseline
+                  traces back to.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 no-print">
+                <span className="mono text-[0.625rem] text-ink-4">
+                  {sources[0]?.content.length ?? 0} chars
+                </span>
+                {sources[0] && (
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const copied = await copyText(sources[0].content);
+                      if (copied) ok("Original request copied.");
+                      else fail("Clipboard unavailable.");
+                    }}
+                    className="inline-flex items-center gap-1 rounded-lg border border-rule bg-surface-2 px-2.5 py-1.5 text-[0.6875rem] font-semibold text-ink-2 transition-colors hover:border-ink hover:text-ink"
+                  >
+                    <Copy className="h-3 w-3" />
+                    Copy source
+                  </button>
+                )}
+                <Link
+                  href={`/app/projects/${id}/evidence`}
+                  className="rounded-lg border border-rule bg-bg px-3 py-1.5 text-[0.6875rem] font-semibold text-ink-2 transition-colors hover:border-teal hover:text-teal"
+                >
+                  Inspect requirements →
+                </Link>
+              </div>
+            </div>
+
+            {sources.length === 0 ? (
+              <div className="mt-6">
+                <EmptyState
+                  title="No client request on file"
+                  body="This project has no source text yet, so nothing can be evidenced. Add the original request to continue."
+                  code="SRC"
+                  action={
+                    <Link href="/app/projects/new">
+                      <Button variant="outline">Create a project with a request</Button>
+                    </Link>
+                  }
+                />
+              </div>
+            ) : (
+              <>
+                <div className="mt-4 max-h-80 overflow-y-auto rounded-xl border border-rule border-l-4 border-l-teal bg-bg px-5 py-4">
+                  <div className="label mb-2 text-ink-4">{sources[0].label}</div>
+                  <p className="whitespace-pre-wrap font-mono text-[0.85rem] leading-[1.85] text-ink-2">
+                    {sources[0].content}
+                  </p>
+                </div>
+                {sources.length > 1 && (
+                  <details className="mt-3 rounded-xl border border-rule bg-bg">
+                    <summary className="cursor-pointer px-4 py-2.5 text-xs font-medium text-ink-3">
+                      {sources.length - 1} additional client message(s) recorded
+                    </summary>
+                    <div className="space-y-3 border-t border-rule p-4">
+                      {sources.slice(1).map((s) => (
+                        <div key={s.id}>
+                          <div className="label text-ink-4">{s.label}</div>
+                          <p className="mt-1 whitespace-pre-wrap font-mono text-xs leading-relaxed text-ink-3">
+                            {s.content}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  </details>
+                )}
+              </>
+            )}
+          </section>
+        </div>
+
+        {/* Right: Recent Activity Timeline & Analysis History */}
+        <div className="space-y-6">
+          <section className="rounded-2xl border border-rule bg-surface p-6 shadow-[var(--shadow-sm)]">
+            <div className="flex items-center justify-between border-b border-rule pb-3">
+              <div className="flex items-center gap-2">
+                <Activity className="h-4 w-4 text-lavender" />
+                <span className="label text-ink-4">Recent activity</span>
+              </div>
+              <span className="mono text-[0.6875rem] text-ink-4">
+                {activity?.length ?? 0} events
+              </span>
+            </div>
+
+            {!activity || activity.length === 0 ? (
+              <p className="mt-4 text-xs text-ink-4">
+                No activity logged yet. Actions across requirements, questions,
+                deliverables, and baselines appear here.
+              </p>
+            ) : (
+              <ul className="mt-3 max-h-72 space-y-2.5 overflow-y-auto pr-1">
+                {activity.slice(0, 12).map((ev) => (
+                  <li
+                    key={ev.id}
+                    className="flex items-center justify-between gap-3 rounded-xl border border-rule/70 bg-bg px-3 py-2 text-xs"
+                  >
+                    <span className="font-medium capitalize text-ink-2">
+                      {formatActivityLabel(ev.action)}
+                    </span>
+                    <span className="mono shrink-0 text-[0.625rem] text-ink-4">
+                      {new Date(ev.createdAt).toISOString().slice(5, 16).replace("T", " ")}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          <section className="rounded-2xl border border-rule bg-surface p-6 shadow-[var(--shadow-sm)]">
+            <div className="flex items-center justify-between border-b border-rule pb-3">
+              <div className="flex items-center gap-2">
+                <Sparkles className="h-4 w-4 text-amber" />
+                <span className="label text-ink-4">Analysis runs</span>
+              </div>
+              <span className="mono text-[0.6875rem] text-ink-4">
+                {runs.length} total
+              </span>
+            </div>
+
+            {runs.length === 0 ? (
+              <p className="mt-4 text-xs text-ink-4">
+                No analysis runs recorded yet. Click Run AI analysis above to extract
+                structured scope.
+              </p>
+            ) : (
+              <ul className="mt-3 divide-y divide-rule">
+                {(
+                  runs as {
+                    id: string;
+                    provider: string;
+                    model: string;
+                    createdAt: string;
+                    durationMs: number;
+                  }[]
+                ).map((r, i) => (
+                  <li
+                    key={r.id}
+                    className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-xs"
+                  >
+                    <span className="mono text-ink-2">
+                      run_{String(runs.length - i).padStart(2, "0")} · {r.provider}/
+                      {r.model}
+                    </span>
+                    <span className="mono text-ink-4">{r.durationMs}ms</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </div>
+      </div>
+
+      {/* Project Settings Modal */}
+      <DialogModal
+        open={editingMeta}
+        onOpenChange={setEditingMeta}
+        title="Project settings"
+        description="Rename this project, update the client or status, or permanently delete it."
+      >
+        <div className="space-y-4">
+          <Field label="Project name" htmlFor="dp-name">
+            <input
+              id="dp-name"
+              value={projName}
+              onChange={(e) => setProjName(e.target.value)}
+              className={inputClass}
+            />
+          </Field>
+          <Field label="Client" htmlFor="dp-client">
+            <input
+              id="dp-client"
+              value={projClient}
+              onChange={(e) => setProjClient(e.target.value)}
+              className={inputClass}
+            />
+          </Field>
+          <Field label="Workflow status" htmlFor="dp-status">
+            <select
+              id="dp-status"
+              value={projStatus}
+              onChange={(e) =>
+                setProjStatus(e.target.value as "draft" | "in_review" | "approved")
+              }
+              className={inputClass}
+            >
+              <option value="draft">Draft</option>
+              <option value="in_review">In review</option>
+              <option value="approved">Baseline approved</option>
+            </select>
+          </Field>
+
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-rule pt-4">
+            {confirmDelete ? (
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="danger"
+                  disabled={busy}
+                  onClick={async () => {
+                    setBusy(true);
+                    try {
+                      await api(`/api/projects/${id}`, { method: "DELETE" });
+                      router.push("/app/projects");
+                      router.refresh();
+                    } catch (e) {
+                      fail(
+                        e instanceof ClientApiError
+                          ? e.message
+                          : "Could not delete project.",
+                      );
+                      setBusy(false);
+                    }
+                  }}
+                >
+                  {busy ? "Deleting…" : "Confirm delete"}
+                </Button>
+                <Button variant="ghost" onClick={() => setConfirmDelete(false)}>
+                  Keep
+                </Button>
+              </div>
+            ) : (
+              <Button
+                variant="danger"
+                disabled={busy}
+                onClick={() => setConfirmDelete(true)}
+              >
+                Delete project
+              </Button>
+            )}
+
+            <div className="flex gap-2">
+              <Button variant="ghost" onClick={() => setEditingMeta(false)}>
+                Cancel
+              </Button>
+              <Button
+                disabled={busy || projName.trim().length < 2}
+                onClick={async () => {
+                  setBusy(true);
+                  try {
+                    await api(`/api/projects/${id}`, {
+                      method: "PATCH",
+                      json: {
+                        name: projName.trim(),
+                        client: projClient.trim(),
+                        status: projStatus,
+                      },
+                    });
+                    await reload();
+                    router.refresh();
+                    setEditingMeta(false);
+                    ok("Project updated.");
+                  } catch (e) {
+                    fail(
+                      e instanceof ClientApiError
+                        ? e.message
+                        : "Could not update project.",
+                    );
+                  } finally {
+                    setBusy(false);
+                  }
+                }}
+              >
+                Save changes
+              </Button>
+            </div>
+          </div>
+        </div>
+      </DialogModal>
+    </div>
+  );
+}
