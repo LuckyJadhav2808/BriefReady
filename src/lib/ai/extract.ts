@@ -264,6 +264,204 @@ const MISSING_CHECKLIST: MissingItem[] = [
   },
 ];
 
+interface DomainChecklist {
+  domain: string;
+  trigger: RegExp;
+  items: MissingItem[];
+}
+
+const DOMAIN_CHECKLISTS: DomainChecklist[] = [
+  {
+    domain: "Restaurant & Hospitality",
+    trigger:
+      /\b(restaurant|cafe|bistro|bakery|menu|dining|table booking|takeout|food delivery|kitchen|catering|eatery)\b/i,
+    items: [
+      {
+        category: "technical",
+        title: "Menu management, pricing updates and allergen tags undefined",
+        topic: "how menus, prices, and dietary/allergen tags will be updated",
+        description:
+          "Restaurant sites require clarity on whether menus are static PDFs, CMS-managed, or synced from a POS, plus allergen/dietary labels.",
+        probe: /\b(cms|menu (update|management|editor)|allergen|dietary|vegan|gluten|pdf menu|sync)\b/i,
+        priority: "high",
+      },
+      {
+        category: "dependency",
+        title: "POS and online ordering / delivery integration unconfirmed",
+        topic: "POS integration (e.g. Toast, Square) and online ordering or delivery zones",
+        description:
+          "No statement on whether online ordering connects to an existing POS or third-party delivery providers.",
+        probe: /\b(pos|toast|square|clover|ubereats|doordash|deliveroo|delivery zone|online order)\b/i,
+        priority: "high",
+      },
+      {
+        category: "functional",
+        title: "Table reservation system and capacity rules undefined",
+        topic: "table reservations (e.g. OpenTable, Resy, or custom booking rules)",
+        description:
+          "Reservation flow, party-size limits, deposits, or third-party booking widgets are not specified.",
+        probe: /\b(opentable|resy|sevenrooms|reservation|table booking|walk[- ]?in|party size)\b/i,
+        priority: "high",
+      },
+    ],
+  },
+  {
+    domain: "SaaS & B2B Software",
+    trigger:
+      /\b(saas|multi[- ]?tenant|tenant|workspace|subscription|b2b|admin dashboard|portal|onboarding|sso)\b/i,
+    items: [
+      {
+        category: "functional",
+        title: "Multi-tenancy and role-based permissions (RBAC) undefined",
+        topic: "tenant isolation and user role permissions (RBAC)",
+        description:
+          "Unclear whether organizations share workspaces, what roles exist, and who can invite or manage members.",
+        probe: /\b(multi[- ]?tenant|tenant|rbac|role[- ]?based|permission|workspace|org(anization)?)\b/i,
+        priority: "critical",
+      },
+      {
+        category: "technical",
+        title: "Authentication, SSO and session security unspecified",
+        topic: "login methods (email/password, OAuth, SAML SSO, MFA)",
+        description:
+          "Authentication methods, password-reset requirements, and enterprise SSO expectations are not specified.",
+        probe: /\b(sso|saml|oauth|mfa|2fa|magic link|auth0|clerk|cognito|sign in|login)\b/i,
+        priority: "high",
+      },
+      {
+        category: "budget",
+        title: "Subscription billing, trials and webhook lifecycle undefined",
+        topic: "subscription tiers, free trials, upgrades, and billing webhooks",
+        description:
+          "Plan tiers, proration, dunning, and cancellation rules are not defined.",
+        probe: /\b(subscription|stripe billing|tier|trial|prorat|webhook|plan|cancel(lation)?)\b/i,
+        priority: "high",
+      },
+    ],
+  },
+  {
+    domain: "E-commerce & Retail",
+    trigger:
+      /\b(ecommerce|e-commerce|storefront|checkout|cart|sku|inventory|wholesale|shopify|woocommerce|shipping|order history)\b/i,
+    items: [
+      {
+        category: "dependency",
+        title: "Inventory sync and product catalog source undefined",
+        topic: "where product inventory, SKUs, and stock levels are mastered",
+        description:
+          "No detail on how product variants, stock counts, or ERP/warehouse sync are maintained.",
+        probe: /\b(inventory|sku|erp|warehouse|stock|catalog sync|variants?)\b/i,
+        priority: "high",
+      },
+      {
+        category: "functional",
+        title: "Shipping rates, tax calculation and fulfillment rules undefined",
+        topic: "shipping zones, carrier rates, and sales tax/VAT calculation",
+        description:
+          "Shipping calculation, regional tax rules, and order fulfillment notifications are not stated.",
+        probe: /\b(shipping|tax|vat|gst|carrier|fulfillment|usps|fedex|ups|avalara|stripe tax)\b/i,
+        priority: "high",
+      },
+      {
+        category: "functional",
+        title: "Returns, refunds and guest checkout policy undefined",
+        topic: "returns, refunds, and whether guest checkout is allowed",
+        description:
+          "Refund handling and guest vs. account-required checkout rules are unstated.",
+        probe: /\b(refund|return policy|rma|guest checkout|chargeback)\b/i,
+        priority: "medium",
+      },
+    ],
+  },
+  {
+    domain: "Marketplace & Booking",
+    trigger:
+      /\b(marketplace|booking|appointment|calendar|scheduling|vendor|provider|two[- ]?sided|payout)\b/i,
+    items: [
+      {
+        category: "functional",
+        title: "Scheduling availability, timezones and cancellation policy undefined",
+        topic: "booking lead times, timezone handling, and cancellation/reschedule rules",
+        description:
+          "Timezones, buffer times, no-show penalties, and reschedule windows are unspecified.",
+        probe: /\b(timezone|time zone|cancellation|reschedul|buffer|lead time|no[- ]?show)\b/i,
+        priority: "high",
+      },
+      {
+        category: "budget",
+        title: "Vendor payouts, platform fees and dispute handling undefined",
+        topic: "marketplace commissions, split payouts (e.g. Stripe Connect), and refunds",
+        description:
+          "Commission percentages, payout schedules, and escrow/dispute handling are absent.",
+        probe: /\b(stripe connect|payout|commission|platform fee|escrow|split payment)\b/i,
+        priority: "high",
+      },
+    ],
+  },
+  {
+    domain: "Healthcare & Clinic",
+    trigger:
+      /\b(clinic|patient|hipaa|telehealth|ehr|emr|medical|dental|doctor|pharmacy|wellness)\b/i,
+    items: [
+      {
+        category: "non_functional",
+        title: "Healthcare compliance (HIPAA/PHI) and BAA requirements undefined",
+        topic: "HIPAA/privacy compliance, BAA coverage, and PHI encryption/audit logs",
+        description:
+          "Patient data requires explicit compliance, audit logging, and Business Associate Agreement confirmation.",
+        probe: /\b(hipaa|baa|phi|gdpr|compliance|audit log|encryption)\b/i,
+        priority: "critical",
+      },
+    ],
+  },
+  {
+    domain: "Marketing & Content Site",
+    trigger:
+      /\b(landing page|marketing site|brochure|blog|cms|seo|brand site|portfolio|wordpress|webflow)\b/i,
+    items: [
+      {
+        category: "responsibility",
+        title: "Copywriting, photography and brand asset ownership undefined",
+        topic: "who supplies final copy, photography, and brand guidelines",
+        description:
+          "No statement on whether final copy, imagery, and brand assets are client-supplied or part of scope.",
+        probe: /\b(copywriting|brand guide|photography|stock photo|assets? provided|we will supply)\b/i,
+        priority: "medium",
+      },
+      {
+        category: "technical",
+        title: "SEO redirects, analytics and lead form destination undefined",
+        topic: "301 redirects, analytics tracking, and where lead form submissions route",
+        description:
+          "URL redirect mapping, analytics, and CRM/email routing for contact forms are unstated.",
+        probe: /\b(301|redirect|analytics|ga4|hubspot|crm|lead form|search console)\b/i,
+        priority: "medium",
+      },
+    ],
+  },
+];
+
+function collectMissingDomainItems(
+  source: string,
+  existing: RequirementDraft[],
+): { item: MissingItem; domain: string }[] {
+  const out: { item: MissingItem; domain: string }[] = [];
+  for (const dc of DOMAIN_CHECKLISTS) {
+    if (!dc.trigger.test(source)) continue;
+    for (const item of dc.items) {
+      if (item.probe.test(source)) continue;
+      const alreadyCovered = existing.some(
+        (r) =>
+          r.title.toLowerCase() === item.title.toLowerCase() ||
+          (r.classification === "missing" && item.probe.test(`${r.title} ${r.description}`)),
+      );
+      if (alreadyCovered) continue;
+      out.push({ item, domain: dc.domain });
+    }
+  }
+  return out;
+}
+
 function sentencesOf(source: string): { text: string; start: number; end: number }[] {
   const out: { text: string; start: number; end: number }[] = [];
   const re = /[^.!?\n]+[.!?]*\s*/g;
@@ -433,11 +631,24 @@ export function deterministicAnalysis(source: string): AnalysisOutput {
     requirements.length = 40;
   }
 
-  // Missing dimensions — never claimed as client-confirmed.
-  // A dimension only counts as covered when the request states it plainly;
-  // a vague mention stays an UNCLEAR requirement and gets its own question.
+  // Missing domain-specific & generic dimensions — never claimed as client-confirmed.
   const presentText = lower;
   const topics = new Map<number, string>();
+
+  for (const { item } of collectMissingDomainItems(source, requirements)) {
+    topics.set(requirements.length, item.topic);
+    requirements.push({
+      title: item.title,
+      description: item.description,
+      classification: "missing",
+      category: item.category,
+      sourceSpan: null,
+      sourceStart: null,
+      sourceEnd: null,
+      priority: item.priority,
+    });
+  }
+
   for (const item of MISSING_CHECKLIST) {
     if (item.probe.test(presentText)) continue;
     if (requirements.some((r) => r.title === item.title)) continue;
@@ -641,7 +852,10 @@ function llmPrompt(source: string): string {
 
 Instructions:
 - Classify each stated requirement as "confirmed" (explicit, buildable) or "unclear" (vague, hedged, or underspecified) with an exact substring "sourceSpan".
-- Add "missing" requirements (with "sourceSpan": null) for critical unstated project dimensions (such as budget/commercial terms, launch deadline, hosting/deployment, or sign-off criteria) that are absent from the message.
+- Detect the client's project domain (e.g. Restaurant/Hospitality, SaaS/B2B, E-commerce, Marketplace/Booking, Healthcare, Marketing Site).
+- Add "missing" requirements (with "sourceSpan": null) for BOTH:
+  1. Universal unstated dimensions (budget/commercial terms, launch deadline, hosting/deployment, acceptance sign-off).
+  2. Domain-mandatory operational prerequisites absent from the message (for example: Restaurant -> menu/CMS updates, POS/delivery integration, table reservations, allergen/dietary tags; SaaS -> multi-tenancy/RBAC, SSO/auth, subscription billing/webhooks; E-commerce -> inventory sync, shipping/tax rules, returns/refunds; Marketplace -> availability/cancellation rules, payouts/fees).
 - Generate at least one "questions" item for every "unclear" or "missing" requirement, setting "requirementIndex" to that requirement's 0-based index in "requirements".
 - Generate "deliverables" from "confirmed" requirements, each with 2-4 specific testable acceptance "criteria".
 
@@ -687,11 +901,37 @@ export async function runAnalysis(source: string): Promise<{
           return { ...r, sourceSpan: hit.span, sourceStart: hit.start, sourceEnd: hit.end };
         });
 
+        // Append any critical domain-mandatory missing items not already caught by the LLM
+        const domainExtras = collectMissingDomainItems(source, verified);
+        const extraStartIdx = verified.length;
+        for (const { item } of domainExtras) {
+          verified.push({
+            title: item.title,
+            description: item.description,
+            classification: "missing",
+            category: item.category,
+            sourceSpan: null,
+            sourceStart: null,
+            sourceEnd: null,
+            priority: item.priority,
+          });
+        }
+
+        const extraQuestions: QuestionDraft[] = domainExtras.map(({ item }, idx) => ({
+          question: `Your request doesn't specify ${item.topic}. What should we plan for here?`,
+          explanation:
+            "This is a standard operational prerequisite for this type of project and wasn't stated in the original request.",
+          context: item.description,
+          priority: item.priority === "medium" ? "high" : item.priority,
+          requirementIndex: extraStartIdx + idx,
+        }));
+
         // Guarantee unresolved requirements produce clarification questions even if the LLM omitted them.
-        const questions =
+        const baseQuestions =
           parsed.data.questions.length > 0
             ? parsed.data.questions
             : verified
+                .slice(0, extraStartIdx)
                 .map((r, i) => ({ r, i }))
                 .filter(({ r }) => r.classification !== "confirmed")
                 .slice(0, 24)
@@ -714,6 +954,8 @@ export async function runAnalysis(source: string): Promise<{
                     | "low",
                   requirementIndex: i,
                 }));
+
+        const questions = [...baseQuestions, ...extraQuestions].slice(0, 30);
 
         // Guarantee deliverables exist if the LLM returned requirements without deliverables.
         const deliverables =
