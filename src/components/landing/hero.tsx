@@ -215,7 +215,7 @@ export function Hero() {
           </motion.svg>
 
           {/* ---- Foreground Content ---- */}
-          <div className="relative z-10 px-5 pb-8 pt-12 md:px-12 md:pb-12 md:pt-16">
+          <div className="relative z-10 px-4 pb-6 pt-8 sm:px-5 md:px-12 md:pb-12 md:pt-16">
             {/* Centered Editorial Header */}
             <div className="mx-auto max-w-4xl text-center">
               <motion.div
@@ -228,7 +228,7 @@ export function Hero() {
                 From scattered conversations to project clarity
               </motion.div>
 
-              <h1 className="mt-7 font-display text-[clamp(2.35rem,5.5vw,4.5rem)] font-semibold leading-[1.03] tracking-[-0.03em] text-ink">
+              <h1 className="mt-6 font-display text-[clamp(1.95rem,5.5vw,4.5rem)] font-semibold leading-[1.04] tracking-[-0.03em] text-ink sm:mt-7">
                 <motion.span
                   className="block"
                   initial={{ opacity: 0, y: 24 }}
@@ -266,14 +266,14 @@ export function Hero() {
               >
                 <Link
                   href="/signup"
-                  className="group inline-flex items-center gap-2.5 rounded-full bg-ink px-7 py-3.5 text-xs font-semibold text-bg shadow-[var(--shadow-sm)] transition-all duration-150 hover:-translate-y-0.5"
+                  className="group inline-flex w-full items-center justify-center gap-2.5 rounded-full bg-ink px-7 py-3.5 text-xs font-semibold text-bg shadow-[var(--shadow-sm)] transition-all duration-150 hover:-translate-y-0.5 sm:w-auto"
                 >
                   Create your first brief
                   <Arrow className="h-3 w-7 transition-transform duration-300 group-hover:translate-x-1" />
                 </Link>
                 <Link
                   href="#how"
-                  className="inline-flex items-center gap-2.5 rounded-full border border-rule-strong bg-surface/85 px-7 py-3.5 text-xs font-semibold text-ink backdrop-blur-sm transition-colors duration-150 hover:bg-surface"
+                  className="inline-flex w-full items-center justify-center gap-2.5 rounded-full border border-rule-strong bg-surface/85 px-7 py-3.5 text-xs font-semibold text-ink backdrop-blur-sm transition-colors duration-150 hover:bg-surface sm:w-auto"
                 >
                   Explore how it works
                 </Link>

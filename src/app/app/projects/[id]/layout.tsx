@@ -143,8 +143,8 @@ export default async function ProjectLayout({
 
   return (
     <ProjectShell groups={groups}>
-      {/* ---- Flush Sticky Project Header Bar ---- */}
-      <div className="sticky top-[57px] z-10 -mx-5 -mt-6 mb-5 flex flex-wrap items-center justify-between gap-4 border-b border-rule bg-surface/95 px-5 py-3.5 backdrop-blur-md md:-mx-8 md:-mt-8 md:px-8">
+      {/* ---- Flush Project Header Bar (sticky on md+ only so mobile stays spacious) ---- */}
+      <div className="z-10 -mx-3.5 -mt-4 mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-rule bg-surface/95 px-3.5 py-3 backdrop-blur-md sm:-mx-5 sm:-mt-6 sm:px-5 md:sticky md:top-[57px] md:-mx-8 md:-mt-8 md:mb-5 md:gap-4 md:px-8 md:py-3.5">
         <div className="min-w-0">
           <div className="flex items-center gap-2 text-xs text-ink-3">
             <span
@@ -197,7 +197,7 @@ export default async function ProjectLayout({
           </span>
           <Link
             href="/app/projects"
-            className="rounded-xl border border-rule bg-surface-2 px-3 py-1.5 text-xs font-semibold text-ink-2 transition-colors hover:border-ink hover:text-ink"
+            className="hidden rounded-xl border border-rule bg-surface-2 px-3 py-1.5 text-xs font-semibold text-ink-2 transition-colors hover:border-ink hover:text-ink sm:inline-flex"
           >
             ← All projects
           </Link>
@@ -205,14 +205,14 @@ export default async function ProjectLayout({
       </div>
 
       {/* Mobile horizontal sub-section bar */}
-      <div className="no-print mb-3 overflow-x-auto pb-1 lg:hidden">
+      <div className="no-print -mx-3.5 mb-3 overflow-x-auto px-3.5 pb-1 sm:-mx-5 sm:px-5 lg:hidden">
         <div className="min-w-max">
           <NavList items={mobileTabs} orientation="horizontal" />
         </div>
       </div>
 
       <NextStepBanner projectId={id} />
-      <div className="mt-5 overflow-x-auto">{children}</div>
+      <div className="mt-5 min-w-0">{children}</div>
     </ProjectShell>
   );
 }

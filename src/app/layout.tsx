@@ -9,7 +9,7 @@ export const metadata: Metadata = {
     "BriefReady turns scattered client requests into evidence-backed decisions, clear deliverables and protected project scopes.",
 };
 
-const themeScript = `(function(){try{var t=localStorage.getItem('br-theme');if(t==='dark'||(!t&&window.matchMedia('(prefers-color-scheme: dark)').matches)){document.documentElement.classList.add('dark')}}catch(e){}})();`;
+const themeScript = `(function(){try{var t=localStorage.getItem('br-theme');if(t==='dark'){document.documentElement.classList.add('dark')}}catch(e){}})();`;
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (

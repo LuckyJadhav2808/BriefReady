@@ -44,10 +44,10 @@ export function SiteNav() {
           : "border-transparent bg-transparent"
       }`}
     >
-      <div className="mx-auto flex h-16 max-w-[1600px] items-center justify-between gap-6 px-5 md:px-8">
-        <Link href="/" className="flex items-center gap-3 text-ink">
+      <div className="mx-auto flex h-16 max-w-[1600px] items-center justify-between gap-3 px-4 sm:gap-6 sm:px-5 md:px-8">
+        <Link href="/" className="flex shrink-0 items-center gap-2.5 text-ink sm:gap-3">
           <Mark className="h-5 w-5 text-teal" />
-          <span className="font-display text-lg font-semibold tracking-tight">
+          <span className="font-display text-base font-semibold tracking-tight sm:text-lg">
             Brief<span className="text-teal">Ready</span>
           </span>
         </Link>
@@ -74,7 +74,7 @@ export function SiteNav() {
           </Link>
           <Link
             href="/signup"
-            className="rounded-full bg-ink px-4 py-2 text-xs font-semibold text-bg transition-transform duration-150 hover:-translate-y-px"
+            className="rounded-full bg-ink px-3 py-1.5 text-xs font-semibold text-bg transition-transform duration-150 hover:-translate-y-px sm:px-4 sm:py-2"
           >
             Get started
           </Link>

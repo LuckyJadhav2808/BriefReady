@@ -23,7 +23,7 @@ export function AuthShell({
   return (
     <div className="flex min-h-screen flex-col bg-bg text-ink">
       {/* Top Bar */}
-      <header className="flex w-full items-center justify-between border-b border-rule bg-surface/95 px-6 py-3.5 backdrop-blur-sm">
+      <header className="flex w-full items-center justify-between border-b border-rule bg-surface/95 px-4 py-3 backdrop-blur-sm sm:px-6 sm:py-3.5">
         <Link href="/" className="flex items-center gap-2.5">
           <Mark className="h-5 w-5 text-teal" />
           <span className="font-display text-lg font-semibold tracking-tight">
@@ -34,12 +34,12 @@ export function AuthShell({
       </header>
 
       {/* Centered Woday-style Auth Card */}
-      <main className="flex flex-1 flex-col items-center justify-center px-5 py-10">
+      <main className="flex flex-1 flex-col items-center justify-center px-4 py-6 sm:px-5 sm:py-10">
         <motion.div
           initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-          className="w-full max-w-md rounded-2xl border border-rule bg-surface p-7 shadow-[var(--shadow-md)] md:p-8"
+          className="w-full max-w-md rounded-2xl border border-rule bg-surface p-5 shadow-[var(--shadow-md)] sm:p-7 md:p-8"
         >
           <h1 className="font-display text-2xl font-semibold tracking-tight text-ink md:text-[1.75rem]">
             {title}

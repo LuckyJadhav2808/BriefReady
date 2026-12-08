@@ -411,7 +411,7 @@ export default function EvidencePage() {
           ) : (
             <div
               onMouseUp={handleSourceMouseUp}
-              className="max-h-[68vh] overflow-y-auto pr-2"
+              className="max-h-[52vh] overflow-y-auto pr-2 lg:max-h-[68vh]"
             >
               <p className="whitespace-pre-wrap font-mono text-[0.875rem] leading-[2.1] text-ink-2">
                 {highlighted.map((slice, i) => {
@@ -481,7 +481,7 @@ export default function EvidencePage() {
               }
             />
           ) : (
-            <ul className="max-h-[70vh] space-y-2.5 overflow-y-auto pr-1">
+            <ul className="max-h-[54vh] space-y-2.5 overflow-y-auto pr-1 lg:max-h-[70vh]">
               {visible.map((r) => (
                 <RequirementRow
                   key={r.id}

@@ -498,7 +498,7 @@ export default function GraphPage() {
             /* Primary Interactive Dot-Grid Graph Canvas */
             <div
               ref={wrapRef}
-              className="relative h-[54vh] min-h-[400px] overflow-hidden rounded-2xl border border-rule bg-surface shadow-[var(--shadow-sm)]"
+              className="relative h-[46vh] min-h-[320px] overflow-hidden rounded-2xl border border-rule bg-surface shadow-[var(--shadow-sm)] sm:h-[54vh] sm:min-h-[400px]"
               onWheel={onWheel}
               onPointerDown={onPointerDown}
               onPointerMove={onPointerMove}
@@ -697,7 +697,7 @@ export default function GraphPage() {
                 </button>
               </div>
 
-              <div className="mono pointer-events-none absolute bottom-3 right-4 rounded-lg bg-surface/85 px-2.5 py-1 text-[0.625rem] text-ink-3 backdrop-blur-sm">
+              <div className="mono pointer-events-none absolute bottom-3 right-4 hidden rounded-lg bg-surface/85 px-2.5 py-1 text-[0.625rem] text-ink-3 backdrop-blur-sm sm:block">
                 {Math.round(view.k * 100)}% · drag to pan · scroll to zoom
               </div>
             </div>

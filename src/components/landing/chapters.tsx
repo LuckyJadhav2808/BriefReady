@@ -465,7 +465,55 @@ export function ChapterDependencies() {
           </span>
         </div>
 
-        <div className="overflow-x-auto">
+        {/* Mobile interactive stacked dependency flow */}
+        <div className="space-y-2.5 md:hidden">
+          {NODES.map((n, idx) => {
+            const isActive = activeNode === n.id;
+            const isConnected = EDGES.some(
+              ([a, b]) => (a === activeNode && b === n.id) || (b === activeNode && a === n.id),
+            );
+            return (
+              <div key={n.id} className="space-y-1.5">
+                <button
+                  type="button"
+                  onClick={() => setActiveNode(n.id)}
+                  className={`w-full rounded-xl border p-3.5 text-left transition-all ${
+                    isActive
+                      ? "border-ink bg-surface-2 shadow-[var(--shadow-sm)]"
+                      : isConnected
+                        ? "border-teal/50 bg-bg"
+                        : "border-rule bg-bg/70 opacity-75"
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="flex items-center gap-2 text-xs font-semibold text-ink">
+                      <span
+                        className="h-2.5 w-2.5 shrink-0 rounded-full"
+                        style={{ backgroundColor: TONE[n.tone] }}
+                      />
+                      {n.label}
+                    </span>
+                    <span className="mono text-[0.625rem] text-ink-4">
+                      0{idx + 1}
+                    </span>
+                  </div>
+                  {(isActive || isConnected) && (
+                    <p className="mt-1.5 text-xs leading-relaxed text-ink-3">
+                      {n.rationale}
+                    </p>
+                  )}
+                </button>
+                {idx < NODES.length - 1 && (
+                  <div className="flex justify-center text-xs text-ink-4" aria-hidden>
+                    ↓
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="hidden overflow-x-auto md:block">
           <svg
             viewBox="0 0 1230 335"
             className="h-auto w-full min-w-[820px]"
