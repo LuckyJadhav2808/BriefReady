@@ -321,9 +321,9 @@ export function Hero() {
                 </div>
 
                 {/* Split-screen Evidence Ledger Preview */}
-                <div className="grid lg:grid-cols-[0.95fr_1.05fr]">
+                <div className="grid grid-cols-1 lg:grid-cols-[0.95fr_1.05fr]">
                   {/* Left: Immutable Client Request */}
-                  <div className="border-b border-rule p-5 md:p-6 lg:border-b-0 lg:border-r">
+                  <div className="min-w-0 border-b border-rule p-4 sm:p-5 md:p-6 lg:border-b-0 lg:border-r">
                     <div className="label mb-3 flex items-center justify-between text-ink-4">
                       <span>Original client request</span>
                       <span className="mono normal-case tracking-normal">immutable</span>
@@ -377,7 +377,7 @@ export function Hero() {
                   </div>
 
                   {/* Right: Extracted Requirements */}
-                  <div className="divide-y divide-[var(--rule)]">
+                  <div className="min-w-0 divide-y divide-[var(--rule)]">
                     {HERO_ITEMS.map((item) => {
                       const meta = CLS_BADGE[item.classification];
                       const active = selectedId === item.id;
@@ -386,16 +386,16 @@ export function Hero() {
                           key={item.id}
                           type="button"
                           onClick={() => setSelectedId(item.id)}
-                          className={`flex w-full items-start justify-between gap-3 px-5 py-3.5 text-left transition-colors ${
+                          className={`flex w-full min-w-0 items-start justify-between gap-2.5 px-4 py-3 text-left transition-colors sm:gap-3 sm:px-5 sm:py-3.5 ${
                             active ? "bg-surface-2" : "hover:bg-surface/60"
                           }`}
                         >
-                          <div className="flex min-w-0 items-start gap-3">
+                          <div className="flex min-w-0 flex-1 items-start gap-2.5 sm:gap-3">
                             <span
                               className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${meta.dot}`}
                               aria-hidden
                             />
-                            <div className="min-w-0">
+                            <div className="min-w-0 flex-1">
                               <div className="text-sm font-semibold text-ink">
                                 {item.title}
                               </div>
