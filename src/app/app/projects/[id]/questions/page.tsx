@@ -11,15 +11,19 @@ import {
   Check,
   CheckCircle2,
   Copy,
+  ExternalLink,
   HelpCircle,
   Link2,
   Mail,
   MessageSquarePlus,
   Pencil,
   Plus,
+  RefreshCw,
   RotateCcw,
   Search,
   Send,
+  Share2,
+  Sparkles,
   Trash2,
   XCircle,
 } from "lucide-react";
@@ -76,6 +80,87 @@ export default function QuestionsPage() {
   const [outreachOpen, setOutreachOpen] = useState(false);
   const [includeRationale, setIncludeRationale] = useState(true);
   const [outreachFormat, setOutreachFormat] = useState<"email" | "slack">("email");
+  const [shareOpen, setShareOpen] = useState(false);
+  const [shareToken, setShareToken] = useState<string | null>(null);
+  const [shareEnabled, setShareEnabled] = useState(false);
+  const [shareBusy, setShareBusy] = useState(false);
+  const [syncing, setSyncing] = useState(false);
+
+  const openShareModal = async () => {
+    setShareOpen(true);
+    setShareBusy(true);
+    try {
+      const res = await api<{ shareToken: string | null; shareEnabled: boolean }>(
+        `/api/projects/${id}/share`,
+      );
+      setShareToken(res.shareToken);
+      setShareEnabled(res.shareEnabled);
+    } catch (e) {
+      fail(e instanceof ClientApiError ? e.message : "Could not load share link.");
+    } finally {
+      setShareBusy(false);
+    }
+  };
+
+  const enableShare = async (rotate = false) => {
+    setShareBusy(true);
+    try {
+      const res = await api<{ shareToken: string; shareEnabled: boolean }>(
+        `/api/projects/${id}/share`,
+        { method: "POST", json: { rotate } },
+      );
+      setShareToken(res.shareToken);
+      setShareEnabled(res.shareEnabled);
+      const url = `${window.location.origin}/share/${res.shareToken}`;
+      const copied = await copyText(url);
+      ok(
+        rotate
+          ? "New client link generated and copied."
+          : copied
+            ? "Client link enabled and copied to clipboard."
+            : "Client link enabled.",
+      );
+    } catch (e) {
+      fail(e instanceof ClientApiError ? e.message : "Could not enable share link.");
+    } finally {
+      setShareBusy(false);
+    }
+  };
+
+  const disableShare = async () => {
+    setShareBusy(true);
+    try {
+      await api(`/api/projects/${id}/share`, { method: "DELETE" });
+      setShareEnabled(false);
+      ok("Client share link disabled.");
+    } catch (e) {
+      fail(e instanceof ClientApiError ? e.message : "Could not disable share link.");
+    } finally {
+      setShareBusy(false);
+    }
+  };
+
+  const syncAnswersToBrief = async () => {
+    setSyncing(true);
+    try {
+      const res = await api<{ syncedRequirements: number; syncedBriefEntries: number }>(
+        `/api/projects/${id}/questions/sync`,
+        { method: "POST", json: {} },
+      );
+      await reload();
+      if (res.syncedRequirements === 0 && res.syncedBriefEntries === 0) {
+        ok("All answered questions are already synced to Brief & Requirements.");
+      } else {
+        ok(
+          `Synced ${res.syncedRequirements} requirement${res.syncedRequirements === 1 ? "" : "s"} and ${res.syncedBriefEntries} brief entr${res.syncedBriefEntries === 1 ? "y" : "ies"}.`,
+        );
+      }
+    } catch (e) {
+      fail(e instanceof ClientApiError ? e.message : "Could not sync answers.");
+    } finally {
+      setSyncing(false);
+    }
+  };
 
   const rows = useMemo(
     () => (data?.questions ?? []) as unknown as Row[],
@@ -316,6 +401,19 @@ export default function QuestionsPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2 no-print">
+          <Button variant="outline" onClick={() => void openShareModal()}>
+            <Share2 className="h-3.5 w-3.5" />
+            Share client link
+          </Button>
+          <Button
+            variant="outline"
+            disabled={syncing || counts.answered === 0}
+            onClick={() => void syncAnswersToBrief()}
+            title="Confirm linked requirements and append answered questions to Project Brief"
+          >
+            <Sparkles className="h-3.5 w-3.5" />
+            {syncing ? "Syncing…" : "Sync answers → Brief"}
+          </Button>
           <Button variant="outline" onClick={copyAllOpen}>
             <Copy className="h-3.5 w-3.5" />
             Copy open
@@ -594,6 +692,83 @@ export default function QuestionsPage() {
               Copy message
             </Button>
           </div>
+        </div>
+      </DialogModal>
+
+      {/* Shareable Client Clarification Portal Modal */}
+      <DialogModal
+        open={shareOpen}
+        onOpenChange={setShareOpen}
+        title="Client clarification portal link"
+        description="Send this no-login link to your client. Answers they submit automatically land in Open Questions as client-confirmed."
+      >
+        <div className="space-y-4">
+          <div className="flex items-center justify-between rounded-xl border border-rule bg-surface-2/60 px-3.5 py-2.5 text-xs">
+            <span className="font-medium text-ink-2">Portal status</span>
+            <Badge tone={shareEnabled ? "teal" : "neutral"}>
+              {shareEnabled ? "Active" : "Disabled"}
+            </Badge>
+          </div>
+
+          {shareEnabled && shareToken ? (
+            <div className="space-y-3">
+              <div className="rounded-xl border border-rule bg-bg p-3 font-mono text-xs break-all text-ink-2">
+                {typeof window !== "undefined"
+                  ? `${window.location.origin}/share/${shareToken}`
+                  : `/share/${shareToken}`}
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  disabled={shareBusy}
+                  onClick={async () => {
+                    const url = `${window.location.origin}/share/${shareToken}`;
+                    const copied = await copyText(url);
+                    if (copied) ok("Client portal link copied.");
+                    else fail("Clipboard unavailable.");
+                  }}
+                >
+                  <Copy className="h-3.5 w-3.5" />
+                  Copy link
+                </Button>
+                <a
+                  href={`/share/${shareToken}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <Button variant="outline">
+                    <ExternalLink className="h-3.5 w-3.5" />
+                    Preview portal
+                  </Button>
+                </a>
+                <Button
+                  variant="outline"
+                  disabled={shareBusy}
+                  onClick={() => void enableShare(true)}
+                >
+                  <RefreshCw className="h-3.5 w-3.5" />
+                  Rotate link
+                </Button>
+                <Button
+                  variant="danger"
+                  disabled={shareBusy}
+                  onClick={() => void disableShare()}
+                >
+                  Disable
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <div className="flex items-center justify-between gap-3 rounded-xl border border-dashed border-rule p-4">
+              <p className="text-xs text-ink-3">
+                Enable sharing to generate a private URL your client can answer without
+                creating an account.
+              </p>
+              <Button disabled={shareBusy} onClick={() => void enableShare(false)}>
+                <Share2 className="h-3.5 w-3.5" />
+                {shareBusy ? "Enabling…" : "Enable & copy"}
+              </Button>
+            </div>
+          )}
         </div>
       </DialogModal>
     </div>

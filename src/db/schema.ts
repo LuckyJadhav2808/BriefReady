@@ -74,13 +74,18 @@ export const projects = pgTable(
     name: text("name").notNull(),
     client: text("client").notNull().default(""),
     status: text("status").notNull().default("draft"), // draft | in_review | approved
+    shareToken: text("share_token"),
+    shareEnabled: boolean("share_enabled").notNull().default(false),
     position: integer("position").notNull().default(0),
     createdAt: ts(),
     updatedAt: timestamp("updated_at", { withTimezone: true })
       .default(sql`now()`)
       .notNull(),
   },
-  (t) => [index("projects_user_idx").on(t.userId)],
+  (t) => [
+    index("projects_user_idx").on(t.userId),
+    index("projects_share_token_idx").on(t.shareToken),
+  ],
 );
 
 /** The original client request. Append-only: never edited after creation. */
