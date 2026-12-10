@@ -14,6 +14,7 @@ import type {
   BaselineVersion,
   ScopeRequest,
   ScopeItem,
+  ClientChecklistItem,
   ActivityLog,
   DecisionNode,
   DecisionEdge,
@@ -30,6 +31,7 @@ export interface ProjectPayload {
   baselines: BaselineVersion[];
   scopeRequests: ScopeRequest[];
   scopeItems: ScopeItem[];
+  checklistItems: ClientChecklistItem[];
   runs: unknown[];
   activity: ActivityLog[];
 }

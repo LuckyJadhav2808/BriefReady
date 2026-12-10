@@ -10,6 +10,8 @@ import {
    Types shared by the analysis pipeline
    ================================================================ */
 
+export type SourceType = "message" | "transcript";
+
 export const Classification = z.enum(["confirmed", "unclear", "missing"]);
 export type Classification = z.infer<typeof Classification>;
 
@@ -586,7 +588,16 @@ function isVague(text: string): boolean {
   return VAGUE.some((v) => lower.includes(v));
 }
 
-export function deterministicAnalysis(source: string): AnalysisOutput {
+const FREELANCER_SPEAKER_RE =
+  /^(?:\[\d{1,2}:\d{2}(?::\d{2})?\]\s*)?(?:me|freelancer|agency|interviewer|designer|developer|consultant|you)\s*:/i;
+
+const TRANSCRIPT_FILLER_RE =
+  /^(?:\[\d{1,2}:\d{2}(?::\d{2})?\]\s*)?(?:[a-z0-9 _.-]{1,24}:\s*)?(?:yeah|yep|sure|okay|ok|sounds good|got it|makes sense|hi|hello|hey|thanks|thank you|cool|right|uh huh|mmhmm)[.!?]*$/i;
+
+export function deterministicAnalysis(
+  source: string,
+  sourceType: SourceType = "message",
+): AnalysisOutput {
   const sents = sentencesOf(source);
   const lower = source.toLowerCase();
 
@@ -594,17 +605,23 @@ export function deterministicAnalysis(source: string): AnalysisOutput {
   const seen = new Set<string>();
 
   for (const s of sents) {
+    if (sourceType === "transcript" && TRANSCRIPT_FILLER_RE.test(s.text.trim())) {
+      continue;
+    }
+    const isFreelancerTurn =
+      sourceType === "transcript" && FREELANCER_SPEAKER_RE.test(s.text.trim());
     const category = detectCategory(s.text);
     const vague = isVague(s.text);
     const concrete =
       /\b(\d+|by\s+\w+|monday|tuesday|wednesday|thursday|friday|must|required|will|shall|\$|€|£|%)\b/i.test(
         s.text,
       );
-    const classification: Classification = vague
-      ? "unclear"
-      : concrete || category !== "general"
-        ? "confirmed"
-        : "unclear";
+    const classification: Classification =
+      vague || isFreelancerTurn
+        ? "unclear"
+        : concrete || category !== "general"
+          ? "confirmed"
+          : "unclear";
 
     const key = s.text.toLowerCase().slice(0, 80);
     if (seen.has(key)) continue;
@@ -847,11 +864,16 @@ Rules that may never be broken:
 5. Be specific and non-generic. No filler questions, no boilerplate.
 6. Return ONLY JSON matching the shape given.`;
 
-function llmPrompt(source: string): string {
-  return `Extract requirements, clarification questions, brief sections, and deliverables from this client message.
+function llmPrompt(source: string, sourceType: SourceType = "message"): string {
+  const transcriptNote =
+    sourceType === "transcript"
+      ? `\n- This input is a DISCOVERY CALL TRANSCRIPT with speaker turns and optional timestamps. Ignore conversational filler ("yeah", "sounds good", greetings). Only classify requirements explicitly requested or agreed to by the CLIENT as "confirmed". Any idea or assumption suggested by the freelancer/interviewer without explicit client sign-off must be "unclear" with a clarification question. Keep "sourceSpan" as an exact verbatim substring from the transcript.`
+      : "";
+
+  return `Extract requirements, clarification questions, brief sections, and deliverables from this ${sourceType === "transcript" ? "discovery call transcript" : "client message"}.
 
 Instructions:
-- Classify each stated requirement as "confirmed" (explicit, buildable) or "unclear" (vague, hedged, or underspecified) with an exact substring "sourceSpan".
+- Classify each stated requirement as "confirmed" (explicit, buildable) or "unclear" (vague, hedged, or underspecified) with an exact substring "sourceSpan".${transcriptNote}
 - Detect the client's project domain (e.g. Restaurant/Hospitality, SaaS/B2B, E-commerce, Marketplace/Booking, Healthcare, Marketing Site).
 - Add "missing" requirements (with "sourceSpan": null) for BOTH:
   1. Universal unstated dimensions (budget/commercial terms, launch deadline, hosting/deployment, acceptance sign-off).
@@ -877,16 +899,20 @@ export interface AnalysisMeta {
   durationMs: number;
 }
 
-export async function runAnalysis(source: string): Promise<{
+export async function runAnalysis(
+  source: string,
+  options?: { sourceType?: SourceType },
+): Promise<{
   output: AnalysisOutput;
   meta: AnalysisMeta;
 }> {
+  const sourceType: SourceType = options?.sourceType ?? "message";
   const started = Date.now();
   const info = currentProvider();
 
   if (info.provider !== "deterministic") {
     try {
-      const res = await completeJson(SYSTEM, llmPrompt(source));
+      const res = await completeJson(SYSTEM, llmPrompt(source, sourceType));
       const parsed = AnalysisOutput.safeParse(pullJson(res.text));
       if (parsed.success && parsed.data.requirements.length > 0) {
         // Verify every evidence span against the immutable source.
@@ -999,7 +1025,7 @@ export async function runAnalysis(source: string): Promise<{
   }
 
   return {
-    output: deterministicAnalysis(source),
+    output: deterministicAnalysis(source, sourceType),
     meta: {
       provider: info.provider,
       model: info.model,

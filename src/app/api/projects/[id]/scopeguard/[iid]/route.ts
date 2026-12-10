@@ -19,9 +19,19 @@ import {
   assertUuid,
 } from "@/lib/api";
 
-const patchSchema = z.object({
-  state: z.enum(["pending", "accepted", "rejected", "clarify"]),
-});
+const patchSchema = z
+  .object({
+    state: z.enum(["pending", "accepted", "rejected", "clarify"]).optional(),
+    estimatedHours: z.number().int().min(0).max(2000).nullable().optional(),
+    estimatedCost: z.number().int().min(0).max(1_000_000).nullable().optional(),
+  })
+  .refine(
+    (d) =>
+      d.state !== undefined ||
+      d.estimatedHours !== undefined ||
+      d.estimatedCost !== undefined,
+    { message: "Provide a state or estimate update." },
+  );
 
 export const PATCH = route(async (req, ctx) => {
   const user = await requireUser();
@@ -39,9 +49,14 @@ export const PATCH = route(async (req, ctx) => {
     .limit(1);
   if (!existing.length) throw new ApiError(404, "That scope item does not exist.");
 
+  const updates: Partial<typeof scopeItems.$inferInsert> = {};
+  if (body.state !== undefined) updates.state = body.state;
+  if (body.estimatedHours !== undefined) updates.estimatedHours = body.estimatedHours;
+  if (body.estimatedCost !== undefined) updates.estimatedCost = body.estimatedCost;
+
   const [row] = await db
     .update(scopeItems)
-    .set({ state: body.state })
+    .set(updates)
     .where(eq(scopeItems.id, iid))
     .returning();
 
@@ -77,7 +92,7 @@ export const PATCH = route(async (req, ctx) => {
   await db.insert(activityLogs).values({
     projectId: id,
     userId: user.id,
-    action: `scopeitem.${body.state}`,
+    action: body.state ? `scopeitem.${body.state}` : "scopeitem.estimated",
     detail: { id: iid, classification: row.classification },
   });
 

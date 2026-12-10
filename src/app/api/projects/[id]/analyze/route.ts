@@ -15,13 +15,14 @@ import {
   projects,
 } from "@/db/schema";
 import { parse, route, json, requireUser, ApiError, rateLimit, assertUuid } from "@/lib/api";
-import { runAnalysis } from "@/lib/ai/extract";
+import { runAnalysis, type SourceType } from "@/lib/ai/extract";
 import { buildGraph } from "@/lib/graph";
 import { uid, type BriefSection } from "@/lib/brief";
 
 const schema = z.object({
   request: z.string().min(40).max(60_000).optional(),
   label: z.string().max(120).optional(),
+  sourceType: z.enum(["message", "transcript"]).optional(),
 });
 
 export const POST = route(async (req, ctx) => {
@@ -48,12 +49,18 @@ export const POST = route(async (req, ctx) => {
 
   let source = existingSources[0];
   if (body.request) {
+    const resolvedType = body.sourceType ?? "message";
     const [added] = await db
       .insert(sourceRequests)
       .values({
         projectId: id,
         content: body.request,
-        label: body.label ?? `Additional client message ${existingSources.length + 1}`,
+        label:
+          body.label ??
+          (resolvedType === "transcript"
+            ? `Call transcript ${existingSources.length + 1}`
+            : `Additional client message ${existingSources.length + 1}`),
+        sourceType: resolvedType,
       })
       .returning();
     source = added;
@@ -61,7 +68,9 @@ export const POST = route(async (req, ctx) => {
   if (!source) throw new ApiError(400, "This project has no client request to analyse.");
 
   const started = Date.now();
-  const { output, meta } = await runAnalysis(source.content);
+  const { output, meta } = await runAnalysis(source.content, {
+    sourceType: (source.sourceType as SourceType) || "message",
+  });
 
   const result = await db.transaction(async (tx) => {
     // Preserve anything a human created or reviewed.

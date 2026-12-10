@@ -12,6 +12,7 @@ import {
   baselineVersions,
   scopeRequests,
   scopeItems,
+  clientChecklistItems,
   activityLogs,
   analysisRuns,
 } from "@/db/schema";
@@ -33,7 +34,7 @@ export const GET = route(async (_req, ctx) => {
   const { id } = await ctx.params;
   const project = await loadProject(id, user.id);
 
-  const [sources, reqs, qs, dels, briefs, baselines, runs, activity, scopeReqs] =
+  const [sources, reqs, qs, dels, briefs, baselines, runs, activity, scopeReqs, checklistItems] =
     await Promise.all([
       db.select().from(sourceRequests).where(eq(sourceRequests.projectId, id)),
       db
@@ -75,6 +76,11 @@ export const GET = route(async (_req, ctx) => {
         .orderBy(desc(activityLogs.createdAt))
         .limit(30),
       db.select().from(scopeRequests).where(eq(scopeRequests.projectId, id)).orderBy(desc(scopeRequests.createdAt)),
+      db
+        .select()
+        .from(clientChecklistItems)
+        .where(eq(clientChecklistItems.projectId, id))
+        .orderBy(clientChecklistItems.position, clientChecklistItems.createdAt),
     ]);
 
   const delIds = dels.map((d) => d.id);
@@ -107,6 +113,7 @@ export const GET = route(async (_req, ctx) => {
     baselines,
     scopeRequests: scopeReqs,
     scopeItems: scopeItemRows,
+    checklistItems,
     runs,
     activity,
   });

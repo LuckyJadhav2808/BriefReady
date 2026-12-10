@@ -34,6 +34,11 @@ import {
 import { DiffView } from "@/components/ui/diff-view";
 import { Markdown } from "@/components/ui/markdown";
 import { useProject } from "@/lib/use-project";
+import {
+  buildBoundarySafeReply,
+  summarizeScopeEstimates,
+  type ReplyTone,
+} from "@/lib/ai/scope-reply";
 import type { ScopeItem, ScopeRequest } from "@/db/schema";
 
 type GroupKey = keyof typeof SCOPE_META;
@@ -89,6 +94,10 @@ export default function ScopeGuardPage() {
   const [stateFilter, setStateFilter] = useState<DecisionFilter>("all");
   const [query, setQuery] = useState("");
   const [replyOpen, setReplyOpen] = useState(false);
+  const [replyTone, setReplyTone] = useState<ReplyTone>("collaborative");
+  const [estimateDrafts, setEstimateDrafts] = useState<
+    Record<string, { hours: string; cost: string }>
+  >({});
 
   const requests = useMemo(
     () => (data?.scopeRequests ?? []) as unknown as ScopeRequest[],
@@ -113,44 +122,18 @@ export default function ScopeGuardPage() {
     [items],
   );
 
+  const estimateSummary = useMemo(() => summarizeScopeEstimates(items), [items]);
+
   const clientReplyDraft = useMemo(() => {
     if (!items.length) return "";
-    const clientName = data?.project.client ? ` ${data.project.client}` : "";
-    const accepted = items.filter((i) => i.state === "accepted");
-    const rejected = items.filter((i) => i.state === "rejected");
-    const clarify = items.filter((i) => i.state === "clarify");
-    const included = items.filter(
-      (i) => i.state === "pending" && i.classification === "included",
-    );
-
-    const lines: string[] = [
-      `Hi${clientName},`,
-      "",
-      `Thanks for sending over these updates for ${data?.project.name ?? "the project"}. I reviewed them against our approved baseline v${data?.baselines[0]?.version ?? 1}:`,
-    ];
-
-    if (included.length || accepted.length) {
-      lines.push("", "Included / Approved for this build:");
-      for (const it of [...included, ...accepted]) {
-        lines.push(`• ${it.newText}`);
-      }
-    }
-    if (rejected.length) {
-      lines.push("", "Outside current baseline (requires a separate change order / phase 2):");
-      for (const it of rejected) {
-        lines.push(`• ${it.newText}`);
-      }
-    }
-    if (clarify.length) {
-      lines.push("", "Needs quick clarification before we can scope:");
-      for (const it of clarify) {
-        lines.push(`• ${it.newText}`);
-      }
-    }
-
-    lines.push("", "Let me know how you'd like to proceed on the items above!", "", "Best,");
-    return lines.join("\n");
-  }, [items, data]);
+    return buildBoundarySafeReply({
+      projectName: data?.project.name ?? "the project",
+      clientName: data?.project.client,
+      baselineVersion: data?.baselines[0]?.version ?? 1,
+      tone: replyTone,
+      items,
+    });
+  }, [items, data, replyTone]);
 
   if (loading) {
     return (
@@ -208,6 +191,28 @@ export default function ScopeGuardPage() {
       ok(msg);
     } catch (e) {
       fail(e instanceof ClientApiError ? e.message : "Could not save that decision.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const saveEstimate = async (itemId: string, hoursRaw: string, costRaw: string) => {
+    const parsedH = hoursRaw.trim() === "" ? null : Math.max(0, Math.round(Number(hoursRaw)));
+    const parsedC = costRaw.trim() === "" ? null : Math.max(0, Math.round(Number(costRaw)));
+    if ((parsedH !== null && Number.isNaN(parsedH)) || (parsedC !== null && Number.isNaN(parsedC))) {
+      fail("Enter valid whole numbers for hours and cost.");
+      return;
+    }
+    setBusy(true);
+    try {
+      await api(`/api/projects/${id}/scopeguard/${itemId}`, {
+        method: "PATCH",
+        json: { estimatedHours: parsedH, estimatedCost: parsedC },
+      });
+      await reload();
+      ok("Change-order estimate saved.");
+    } catch (e) {
+      fail(e instanceof ClientApiError ? e.message : "Could not save estimate.");
     } finally {
       setBusy(false);
     }
@@ -659,22 +664,116 @@ export default function ScopeGuardPage() {
                                       >
                                         {it.confidence} signal
                                       </Badge>
-                                      <Badge
-                                        tone={
-                                          it.state === "accepted"
-                                            ? "teal"
-                                            : it.state === "rejected"
-                                              ? "coral"
-                                              : it.state === "clarify"
-                                                ? "amber"
-                                                : "neutral"
-                                        }
-                                      >
-                                        {it.state}
-                                      </Badge>
+                                        <Badge
+                                          tone={
+                                            it.state === "accepted"
+                                              ? "teal"
+                                              : it.state === "rejected"
+                                                ? "coral"
+                                                : it.state === "clarify"
+                                                  ? "amber"
+                                                  : "neutral"
+                                          }
+                                        >
+                                          {it.state}
+                                        </Badge>
+                                        {((it.estimatedHours ?? 0) > 0 ||
+                                          (it.estimatedCost ?? 0) > 0) && (
+                                          <Badge tone="lavender">
+                                            {[
+                                              it.estimatedHours ? `+${it.estimatedHours}h` : null,
+                                              it.estimatedCost
+                                                ? `+$${it.estimatedCost.toLocaleString()}`
+                                                : null,
+                                            ]
+                                              .filter(Boolean)
+                                              .join(" · ")}
+                                          </Badge>
+                                        )}
+                                      </div>
                                     </div>
                                   </div>
-                                </div>
+
+                                  {it.classification !== "included" && (
+                                    <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-rule bg-surface-2/60 px-3 py-2 no-print">
+                                      <span className="text-[0.6875rem] font-semibold uppercase tracking-wider text-ink-3">
+                                        Change-order estimate
+                                      </span>
+                                      <label className="flex items-center gap-1 text-xs text-ink-3">
+                                        <span>+Hours</span>
+                                        <input
+                                          type="number"
+                                          min={0}
+                                          max={2000}
+                                          placeholder="0"
+                                          value={
+                                            estimateDrafts[it.id]?.hours ??
+                                            (it.estimatedHours != null ? String(it.estimatedHours) : "")
+                                          }
+                                          onChange={(e) =>
+                                            setEstimateDrafts((prev) => ({
+                                              ...prev,
+                                              [it.id]: {
+                                                hours: e.target.value,
+                                                cost:
+                                                  prev[it.id]?.cost ??
+                                                  (it.estimatedCost != null
+                                                    ? String(it.estimatedCost)
+                                                    : ""),
+                                              },
+                                            }))
+                                          }
+                                          className="w-16 rounded-lg border border-rule bg-surface px-2 py-1 text-xs text-ink focus:border-teal focus:outline-none"
+                                        />
+                                      </label>
+                                      <label className="flex items-center gap-1 text-xs text-ink-3">
+                                        <span>+$</span>
+                                        <input
+                                          type="number"
+                                          min={0}
+                                          max={1000000}
+                                          placeholder="0"
+                                          value={
+                                            estimateDrafts[it.id]?.cost ??
+                                            (it.estimatedCost != null ? String(it.estimatedCost) : "")
+                                          }
+                                          onChange={(e) =>
+                                            setEstimateDrafts((prev) => ({
+                                              ...prev,
+                                              [it.id]: {
+                                                hours:
+                                                  prev[it.id]?.hours ??
+                                                  (it.estimatedHours != null
+                                                    ? String(it.estimatedHours)
+                                                    : ""),
+                                                cost: e.target.value,
+                                              },
+                                            }))
+                                          }
+                                          className="w-24 rounded-lg border border-rule bg-surface px-2 py-1 text-xs text-ink focus:border-teal focus:outline-none"
+                                        />
+                                      </label>
+                                      <Button
+                                        variant="outline"
+                                        disabled={busy}
+                                        onClick={() =>
+                                          void saveEstimate(
+                                            it.id,
+                                            estimateDrafts[it.id]?.hours ??
+                                              (it.estimatedHours != null
+                                                ? String(it.estimatedHours)
+                                                : ""),
+                                            estimateDrafts[it.id]?.cost ??
+                                              (it.estimatedCost != null
+                                                ? String(it.estimatedCost)
+                                                : ""),
+                                          )
+                                        }
+                                      >
+                                        Save estimate
+                                      </Button>
+                                    </div>
+                                  )}
 
                                 {/* Decision action bar */}
                                 <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-rule pt-4 no-print">
@@ -772,13 +871,50 @@ export default function ScopeGuardPage() {
       <DialogModal
         open={replyOpen}
         onOpenChange={setReplyOpen}
-        title="Client change-order reply"
-        description="Compiled from your Accept, Reject, and Clarification decisions for this comparison run."
+        title="Boundary-safe client reply"
+        description="Compiled from your baseline, ScopeGuard decisions, and change-order estimates."
       >
         <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="inline-flex rounded-xl border border-rule bg-surface-2 p-0.5">
+              {(
+                [
+                  ["collaborative", "Collaborative"],
+                  ["firm", "Firm & Clear"],
+                  ["executive", "Executive"],
+                ] as const
+              ).map(([tone, label]) => (
+                <button
+                  key={tone}
+                  type="button"
+                  onClick={() => setReplyTone(tone)}
+                  className={`rounded-lg px-3 py-1 text-xs font-medium transition ${
+                    replyTone === tone
+                      ? "bg-surface text-ink shadow-[var(--shadow-sm)]"
+                      : "text-ink-3 hover:text-ink"
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            {(estimateSummary.totalHours > 0 || estimateSummary.totalCost > 0) && (
+              <Badge tone="lavender">
+                Delta:{" "}
+                {[
+                  estimateSummary.totalHours > 0 ? `+${estimateSummary.totalHours}h` : null,
+                  estimateSummary.totalCost > 0
+                    ? `+$${estimateSummary.totalCost.toLocaleString()}`
+                    : null,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </Badge>
+            )}
+          </div>
           <textarea
             readOnly
-            rows={12}
+            rows={13}
             value={clientReplyDraft}
             className={`${textareaClass} font-mono text-xs leading-relaxed`}
           />

@@ -11,6 +11,7 @@ import { Button, Field, textareaClass, inputClass } from "@/components/ui";
 const newProjectSchema = z.object({
   name: z.string().trim().min(2, "Project name must be at least 2 characters."),
   client: z.string().trim().optional(),
+  sourceType: z.enum(["message", "transcript"]),
   request: z
     .string()
     .trim()
@@ -22,6 +23,12 @@ type NewProjectValues = z.infer<typeof newProjectSchema>;
 const SAMPLE = `Hi — we've got a storefront we need to get live soon. It should feel modern and really intuitive on mobile. Can you add a checkout with card payments? Also make it fast — nothing worse than a slow shop. We'd want it live by end of month probably.
 
 Design files are with our marketing person, she can send them over. Budget is roughly what we discussed. Something like the site we saw last week, but better.`;
+
+const SAMPLE_TRANSCRIPT = `[00:08] Client: Hey, thanks for hopping on. We need a booking portal for our 3 dental clinics where patients can pick a clinic, choose a dentist, and book a slot.
+[00:24] Me: Got it — should it sync with your existing clinic calendar or is this standalone?
+[00:31] Client: We use Google Calendar for each dentist right now, so two-way sync would be ideal. Also patients should get an SMS reminder 24 hours before.
+[00:48] Me: We could also add an online intake PDF form if you want.
+[00:55] Client: Maybe later, not sure yet. We definitely want it live before November 15 and our budget is around $6,500.`;
 
 type Stage = "idle" | "creating" | "analyzing" | "done" | "error";
 
@@ -40,9 +47,10 @@ export default function NewProjectPage() {
     formState: { errors },
   } = useForm<NewProjectValues>({
     resolver: zodResolver(newProjectSchema),
-    defaultValues: { name: "", client: "", request: "" },
+    defaultValues: { name: "", client: "", sourceType: "message", request: "" },
   });
   const requestValue = watch("request") || "";
+  const sourceType = watch("sourceType");
 
   const submit = handleSubmit(async (values) => {
     setError(null);
@@ -124,20 +132,59 @@ export default function NewProjectPage() {
           </Field>
         </div>
 
-        <Field
-          label="Original client request"
-          htmlFor="request"
-          error={errors.request?.message}
-          hint="Emails, chat logs, and call notes all work. Minimum 40 characters."
-        >
-          <textarea
-            id="request"
-            rows={11}
-            {...register("request")}
-            className={`${textareaClass} rounded-xl font-mono text-sm leading-relaxed`}
-            placeholder="Paste the client's message here, verbatim…"
-          />
-        </Field>
+        <div className="space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs font-medium text-ink-2">Input format</span>
+            <div className="inline-flex rounded-xl border border-rule bg-surface-2 p-0.5">
+              {(
+                [
+                  ["message", "Client message / email"],
+                  ["transcript", "Discovery call transcript"],
+                ] as const
+              ).map(([val, label]) => (
+                <button
+                  key={val}
+                  type="button"
+                  onClick={() => setValue("sourceType", val)}
+                  className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${
+                    sourceType === val
+                      ? "bg-surface text-ink shadow-[var(--shadow-sm)]"
+                      : "text-ink-3 hover:text-ink"
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <Field
+            label={
+              sourceType === "transcript"
+                ? "Discovery call transcript"
+                : "Original client request"
+            }
+            htmlFor="request"
+            error={errors.request?.message}
+            hint={
+              sourceType === "transcript"
+                ? "Include speaker labels like Client: / Me: so BriefReady separates client commitments from your suggestions. Minimum 40 characters."
+                : "Emails, chat logs, and briefs all work. Minimum 40 characters."
+            }
+          >
+            <textarea
+              id="request"
+              rows={11}
+              {...register("request")}
+              className={`${textareaClass} rounded-xl font-mono text-sm leading-relaxed`}
+              placeholder={
+                sourceType === "transcript"
+                  ? "[00:08] Client: We need a booking portal...\n[00:22] Me: Should it sync with your calendar?"
+                  : "Paste the client's message here, verbatim…"
+              }
+            />
+          </Field>
+        </div>
 
         <div className="flex flex-wrap items-center justify-between gap-4 border-t border-rule pt-4">
           <div className="flex flex-wrap items-center gap-3">
@@ -150,16 +197,26 @@ export default function NewProjectPage() {
               disabled={busy}
               className="rounded-xl"
               onClick={() => {
-                setValue("request", SAMPLE, { shouldValidate: true });
-                if (!getValues("name")) {
-                  setValue("name", "Acme storefront rebuild", { shouldValidate: true });
-                }
-                if (!getValues("client")) {
-                  setValue("client", "Acme Co.");
+                if (sourceType === "transcript") {
+                  setValue("request", SAMPLE_TRANSCRIPT, { shouldValidate: true });
+                  if (!getValues("name")) {
+                    setValue("name", "Clinic booking portal", { shouldValidate: true });
+                  }
+                  if (!getValues("client")) {
+                    setValue("client", "BrightSmile Clinics");
+                  }
+                } else {
+                  setValue("request", SAMPLE, { shouldValidate: true });
+                  if (!getValues("name")) {
+                    setValue("name", "Acme storefront rebuild", { shouldValidate: true });
+                  }
+                  if (!getValues("client")) {
+                    setValue("client", "Acme Co.");
+                  }
                 }
               }}
             >
-              Use sample request
+              {sourceType === "transcript" ? "Use sample transcript" : "Use sample request"}
             </Button>
           </div>
           <span className="mono text-xs text-ink-4">

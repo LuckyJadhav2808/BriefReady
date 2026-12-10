@@ -2,9 +2,17 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
-import { CheckCircle2, Send, ShieldCheck } from "lucide-react";
+import { CheckCircle2, ClipboardList, Send, ShieldCheck } from "lucide-react";
 import { api, ClientApiError } from "@/lib/client";
-import { Badge, Button, EmptyState, Spinner, textareaClass, useToast } from "@/components/ui";
+import {
+  Badge,
+  Button,
+  EmptyState,
+  Spinner,
+  inputClass,
+  textareaClass,
+  useToast,
+} from "@/components/ui";
 import { Mark } from "@/components/landing/marks";
 import { ThemeToggle } from "@/components/theme-toggle";
 
@@ -18,6 +26,15 @@ interface SharedQuestion {
   answeredOrigin: string | null;
 }
 
+interface SharedChecklistItem {
+  id: string;
+  label: string;
+  description: string;
+  category: string;
+  status: string;
+  clientValue: string;
+}
+
 interface SharedPayload {
   project: {
     name: string;
@@ -25,6 +42,7 @@ interface SharedPayload {
     status: string;
   };
   questions: SharedQuestion[];
+  checklistItems: SharedChecklistItem[];
   latestBaseline: {
     version: number;
     title: string;
@@ -47,6 +65,7 @@ export default function ClientSharePortalPage() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const [checklistDrafts, setChecklistDrafts] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [submitted, setSubmitted] = useState(false);
 
@@ -57,6 +76,15 @@ export default function ClientSharePortalPage() {
       for (const q of res.questions) {
         if (next[q.id] === undefined && q.answer) {
           next[q.id] = q.answer;
+        }
+      }
+      return next;
+    });
+    setChecklistDrafts((prev) => {
+      const next = { ...prev };
+      for (const item of res.checklistItems ?? []) {
+        if (next[item.id] === undefined && item.clientValue) {
+          next[item.id] = item.clientValue;
         }
       }
       return next;
@@ -111,25 +139,33 @@ export default function ClientSharePortalPage() {
       }))
       .filter((a) => a.answer.length > 0);
 
-    if (!answers.length) {
-      fail("Please enter at least one answer before submitting.");
+    const checklistUpdates = (data.checklistItems ?? [])
+      .map((item) => ({
+        itemId: item.id,
+        clientValue: (checklistDrafts[item.id] ?? "").trim(),
+      }))
+      .filter((c) => c.clientValue.length > 0);
+
+    if (!answers.length && !checklistUpdates.length) {
+      fail("Please enter at least one answer or checklist link/note before submitting.");
       return;
     }
 
     setBusy(true);
     try {
-      const res = await api<{ updatedCount: number }>(
+      const res = await api<{ updatedCount: number; checklistUpdatedCount: number }>(
         `/api/share/${encodeURIComponent(token)}`,
         {
           method: "POST",
-          json: { answers },
+          json: { answers, checklistUpdates },
         },
       );
       setSubmitted(true);
       await load();
-      ok(`Recorded ${res.updatedCount} response${res.updatedCount === 1 ? "" : "s"}.`);
+      const total = res.updatedCount + res.checklistUpdatedCount;
+      ok(`Recorded ${total} update${total === 1 ? "" : "s"}.`);
     } catch (e) {
-      fail(e instanceof ClientApiError ? e.message : "Could not submit answers.");
+      fail(e instanceof ClientApiError ? e.message : "Could not submit responses.");
     } finally {
       setBusy(false);
     }
@@ -284,15 +320,74 @@ export default function ClientSharePortalPage() {
           </ol>
         )}
 
-        {data.questions.length > 0 && (
+        {(data.checklistItems?.length ?? 0) > 0 && (
+          <section className="space-y-3 rounded-2xl border border-rule bg-surface p-5 shadow-[var(--shadow-sm)] sm:p-6">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule pb-3">
+              <div className="flex items-center gap-2">
+                <ClipboardList className="h-4 w-4 text-amber" />
+                <h2 className="font-display text-lg font-semibold text-ink">
+                  Needed from you before kickoff
+                </h2>
+              </div>
+              <span className="mono text-xs text-ink-3">
+                {data.checklistItems.filter((c) => c.status !== "pending").length} of{" "}
+                {data.checklistItems.length} provided
+              </span>
+            </div>
+            <ul className="space-y-3">
+              {data.checklistItems.map((item) => (
+                <li
+                  key={item.id}
+                  className={`rounded-xl border p-4 ${
+                    item.status !== "pending"
+                      ? "border-teal/35 bg-teal-soft/20"
+                      : "border-rule bg-bg"
+                  }`}
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-medium text-ink">{item.label}</span>
+                    <div className="flex items-center gap-1.5">
+                      <Badge tone="neutral">{item.category}</Badge>
+                      <Badge tone={item.status !== "pending" ? "teal" : "amber"}>
+                        {item.status === "verified"
+                          ? "Verified"
+                          : item.status === "submitted"
+                            ? "Submitted"
+                            : "Needed"}
+                      </Badge>
+                    </div>
+                  </div>
+                  {item.description && (
+                    <p className="mt-1 text-xs text-ink-3">{item.description}</p>
+                  )}
+                  <input
+                    type="text"
+                    maxLength={1000}
+                    value={checklistDrafts[item.id] ?? ""}
+                    onChange={(e) =>
+                      setChecklistDrafts((prev) => ({
+                        ...prev,
+                        [item.id]: e.target.value,
+                      }))
+                    }
+                    placeholder="Paste Drive/Figma link, credentials note, or status…"
+                    className={`${inputClass} mt-2.5 bg-surface text-sm`}
+                  />
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {(data.questions.length > 0 || (data.checklistItems?.length ?? 0) > 0) && (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rule bg-surface p-4 shadow-[var(--shadow-sm)]">
             <span className="flex items-center gap-2 text-xs text-ink-3">
               <ShieldCheck className="h-4 w-4 text-teal" />
-              Answers are timestamped and attributed as client-confirmed.
+              Responses are timestamped and attributed as client-confirmed.
             </span>
             <Button disabled={busy} onClick={() => void submitAll()} className="w-full sm:w-auto">
               <Send className="h-3.5 w-3.5" />
-              {busy ? "Submitting…" : "Submit answers"}
+              {busy ? "Submitting…" : "Submit responses"}
             </Button>
           </div>
         )}

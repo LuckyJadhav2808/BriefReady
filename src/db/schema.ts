@@ -98,6 +98,7 @@ export const sourceRequests = pgTable(
       .references(() => projects.id, { onDelete: "cascade" }),
     content: text("content").notNull(),
     label: text("label").notNull().default("Original client request"),
+    sourceType: text("source_type").notNull().default("message"), // message | transcript
     createdAt: ts(),
   },
   (t) => [index("source_project_idx").on(t.projectId)],
@@ -371,6 +372,8 @@ export const scopeItems = pgTable(
     state: text("state").notNull().default("pending"), // pending | accepted | rejected | clarify
     promotedBriefVersion: integer("promoted_brief_version"),
     promotedAt: timestamp("promoted_at", { withTimezone: true }),
+    estimatedHours: integer("estimated_hours"),
+    estimatedCost: integer("estimated_cost"),
     position: integer("position").notNull().default(0),
     createdAt: ts(),
   },
@@ -378,6 +381,31 @@ export const scopeItems = pgTable(
     index("scopeitem_project_idx").on(t.projectId),
     index("scopeitem_request_idx").on(t.requestId),
   ],
+);
+
+/* ---------------------------------------------------------------
+   Client Homework / Pre-Kickoff Checklist
+   --------------------------------------------------------------- */
+export const clientChecklistItems = pgTable(
+  "client_checklist_items",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    projectId: uuid("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    label: text("label").notNull(),
+    description: text("description").notNull().default(""),
+    category: text("category").notNull().default("asset"), // asset | access | content | decision
+    status: text("status").notNull().default("pending"), // pending | submitted | verified
+    clientValue: text("client_value").notNull().default(""),
+    submittedAt: timestamp("submitted_at", { withTimezone: true }),
+    position: integer("position").notNull().default(0),
+    createdAt: ts(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .default(sql`now()`)
+      .notNull(),
+  },
+  (t) => [index("checklist_project_idx").on(t.projectId)],
 );
 
 /* ---------------------------------------------------------------
@@ -420,6 +448,7 @@ export const projectsRelations = relations(projects, ({ one, many }) => ({
   deliverables: many(deliverables),
   briefs: many(projectBriefs),
   baselines: many(baselineVersions),
+  checklistItems: many(clientChecklistItems),
 }));
 
 export const sourceRequestsRelations = relations(
@@ -527,6 +556,16 @@ export const baselineVersionsRelations = relations(
   }),
 );
 
+export const clientChecklistItemsRelations = relations(
+  clientChecklistItems,
+  ({ one }) => ({
+    project: one(projects, {
+      fields: [clientChecklistItems.projectId],
+      references: [projects.id],
+    }),
+  }),
+);
+
 export type User = typeof users.$inferSelect;
 export type Project = typeof projects.$inferSelect;
 export type Requirement = typeof requirements.$inferSelect;
@@ -540,6 +579,7 @@ export type ScopeRequest = typeof scopeRequests.$inferSelect;
 export type ScopeItem = typeof scopeItems.$inferSelect;
 export type SourceRequest = typeof sourceRequests.$inferSelect;
 export type ProjectBrief = typeof projectBriefs.$inferSelect;
+export type ClientChecklistItem = typeof clientChecklistItems.$inferSelect;
 export type ActivityLog = typeof activityLogs.$inferSelect;
 
 export { primaryKey };

@@ -6,17 +6,21 @@ import { useParams, useRouter } from "next/navigation";
 import {
   Activity,
   ArrowRight,
+  Check,
   CheckCircle2,
+  ClipboardList,
   Copy,
   FileCheck2,
   FolderKanban,
   HelpCircle,
   ListChecks,
   MessageSquareMore,
+  Plus,
   Printer,
   Settings2,
   ShieldCheck,
   Sparkles,
+  Trash2,
 } from "lucide-react";
 import {
   Badge,
@@ -51,6 +55,9 @@ export default function DossierPage() {
   const [projStatus, setProjStatus] = useState<"draft" | "in_review" | "approved">("draft");
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [newHwLabel, setNewHwLabel] = useState("");
+  const [newHwCategory, setNewHwCategory] = useState<"asset" | "access" | "content" | "decision">("asset");
+  const [hwBusy, setHwBusy] = useState(false);
 
   if (loading) {
     return (
@@ -76,9 +83,80 @@ export default function DossierPage() {
     questions,
     deliverables,
     baselines,
+    checklistItems,
     runs,
     activity,
   } = data;
+
+  const hwReadyCount = checklistItems.filter((c) => c.status !== "pending").length;
+  const hwPercent = checklistItems.length
+    ? Math.round((hwReadyCount / checklistItems.length) * 100)
+    : 0;
+
+  const suggestHomework = async () => {
+    setHwBusy(true);
+    try {
+      const res = await api<{ createdCount: number }>(`/api/projects/${id}/checklist`, {
+        method: "POST",
+        json: { action: "suggest" },
+      });
+      await reload();
+      ok(
+        res.createdCount > 0
+          ? `Added ${res.createdCount} client homework items.`
+          : "All suggested items are already on the checklist.",
+      );
+    } catch (e) {
+      fail(e instanceof ClientApiError ? e.message : "Could not suggest items.");
+    } finally {
+      setHwBusy(false);
+    }
+  };
+
+  const addHomework = async () => {
+    if (newHwLabel.trim().length < 2) return;
+    setHwBusy(true);
+    try {
+      await api(`/api/projects/${id}/checklist`, {
+        method: "POST",
+        json: { label: newHwLabel.trim(), category: newHwCategory },
+      });
+      setNewHwLabel("");
+      await reload();
+      ok("Client homework item added.");
+    } catch (e) {
+      fail(e instanceof ClientApiError ? e.message : "Could not add item.");
+    } finally {
+      setHwBusy(false);
+    }
+  };
+
+  const toggleHomeworkVerified = async (cid: string, currentStatus: string) => {
+    setHwBusy(true);
+    try {
+      await api(`/api/projects/${id}/checklist/${cid}`, {
+        method: "PATCH",
+        json: { status: currentStatus === "verified" ? "pending" : "verified" },
+      });
+      await reload();
+    } catch (e) {
+      fail(e instanceof ClientApiError ? e.message : "Could not update item.");
+    } finally {
+      setHwBusy(false);
+    }
+  };
+
+  const deleteHomework = async (cid: string) => {
+    setHwBusy(true);
+    try {
+      await api(`/api/projects/${id}/checklist/${cid}`, { method: "DELETE" });
+      await reload();
+    } catch (e) {
+      fail(e instanceof ClientApiError ? e.message : "Could not remove item.");
+    } finally {
+      setHwBusy(false);
+    }
+  };
 
   const byClass = (c: string) => requirements.filter((r) => r.classification === c);
   const confirmedCount = byClass("confirmed").length;
@@ -464,8 +542,144 @@ export default function DossierPage() {
           </section>
         </div>
 
-        {/* Right: Recent Activity Timeline & Analysis History */}
+        {/* Right: Client Homework, Recent Activity & Analysis History */}
         <div className="space-y-6">
+          <section className="rounded-2xl border border-rule bg-surface p-6 shadow-[var(--shadow-sm)]">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule pb-3">
+              <div className="flex items-center gap-2">
+                <ClipboardList className="h-4 w-4 text-amber" />
+                <span className="label text-ink-4">Client homework &amp; kickoff</span>
+              </div>
+              <div className="flex items-center gap-2">
+                {checklistItems.length > 0 && (
+                  <Badge tone={hwPercent === 100 ? "teal" : "amber"}>
+                    {hwPercent}% ready ({hwReadyCount}/{checklistItems.length})
+                  </Badge>
+                )}
+                <Button
+                  variant="ghost"
+                  disabled={hwBusy}
+                  onClick={() => void suggestHomework()}
+                >
+                  <Sparkles className="h-3.5 w-3.5" />
+                  Suggest
+                </Button>
+              </div>
+            </div>
+
+            <div className="mt-3 flex flex-wrap gap-2">
+              <input
+                type="text"
+                maxLength={160}
+                value={newHwLabel}
+                onChange={(e) => setNewHwLabel(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    void addHomework();
+                  }
+                }}
+                placeholder="Add item needed from client (e.g. Figma link)…"
+                className={`${inputClass} min-w-[200px] flex-1`}
+              />
+              <select
+                value={newHwCategory}
+                onChange={(e) =>
+                  setNewHwCategory(
+                    e.target.value as "asset" | "access" | "content" | "decision",
+                  )
+                }
+                className="rounded-xl border border-rule bg-surface-2 px-3 py-2 text-xs font-medium text-ink focus:border-teal focus:outline-none"
+              >
+                <option value="asset">Asset</option>
+                <option value="access">Access</option>
+                <option value="content">Content</option>
+                <option value="decision">Decision</option>
+              </select>
+              <Button
+                variant="outline"
+                disabled={hwBusy || newHwLabel.trim().length < 2}
+                onClick={() => void addHomework()}
+              >
+                <Plus className="h-3.5 w-3.5" />
+                Add
+              </Button>
+            </div>
+
+            {checklistItems.length === 0 ? (
+              <p className="mt-3 text-xs text-ink-4">
+                No client prerequisites tracked yet. Click <strong>Suggest</strong> to
+                auto-populate from missing scope items, or add one above. Clients can
+                submit these directly via your{" "}
+                <Link
+                  href={`/app/projects/${id}/questions`}
+                  className="font-medium text-teal underline"
+                >
+                  Share client link
+                </Link>
+                .
+              </p>
+            ) : (
+              <ul className="mt-3 space-y-2">
+                {checklistItems.map((item) => (
+                  <li
+                    key={item.id}
+                    className="flex items-start justify-between gap-3 rounded-xl border border-rule/80 bg-bg px-3 py-2.5 text-xs"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="font-medium text-ink">{item.label}</span>
+                        <Badge tone="neutral">{item.category}</Badge>
+                        <Badge
+                          tone={
+                            item.status === "verified"
+                              ? "teal"
+                              : item.status === "submitted"
+                                ? "lavender"
+                                : "amber"
+                          }
+                        >
+                          {item.status}
+                        </Badge>
+                      </div>
+                      {item.clientValue && (
+                        <p className="mt-1 truncate font-mono text-[0.6875rem] text-teal">
+                          {item.clientValue}
+                        </p>
+                      )}
+                    </div>
+                    <div className="flex shrink-0 items-center gap-1">
+                      <button
+                        type="button"
+                        disabled={hwBusy}
+                        title={
+                          item.status === "verified" ? "Mark pending" : "Mark verified"
+                        }
+                        onClick={() => void toggleHomeworkVerified(item.id, item.status)}
+                        className={`inline-flex h-7 w-7 items-center justify-center rounded-lg border transition ${
+                          item.status === "verified"
+                            ? "border-teal/40 bg-teal-soft text-teal"
+                            : "border-rule bg-surface text-ink-3 hover:text-ink"
+                        }`}
+                      >
+                        <Check className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        disabled={hwBusy}
+                        title="Remove item"
+                        onClick={() => void deleteHomework(item.id)}
+                        className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-rule bg-surface text-ink-4 hover:border-coral/40 hover:text-coral"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
           <section className="rounded-2xl border border-rule bg-surface p-6 shadow-[var(--shadow-sm)]">
             <div className="flex items-center justify-between border-b border-rule pb-3">
               <div className="flex items-center gap-2">

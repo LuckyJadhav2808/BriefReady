@@ -5,6 +5,7 @@ import {
   activityLogs,
   baselineVersions,
   clarificationQuestions,
+  clientChecklistItems,
   projects,
 } from "@/db/schema";
 import { ApiError, json, parse, rateLimit, route } from "@/lib/api";
@@ -37,7 +38,7 @@ export const GET = route(async (_req, ctx) => {
   const { token } = await ctx.params;
   const project = await resolveSharedProject(token);
 
-  const [qs, baselines] = await Promise.all([
+  const [qs, baselines, checklistItems] = await Promise.all([
     db
       .select({
         id: clarificationQuestions.id,
@@ -66,6 +67,20 @@ export const GET = route(async (_req, ctx) => {
       .where(eq(baselineVersions.projectId, project.id))
       .orderBy(desc(baselineVersions.version))
       .limit(1),
+    db
+      .select({
+        id: clientChecklistItems.id,
+        label: clientChecklistItems.label,
+        description: clientChecklistItems.description,
+        category: clientChecklistItems.category,
+        status: clientChecklistItems.status,
+        clientValue: clientChecklistItems.clientValue,
+        submittedAt: clientChecklistItems.submittedAt,
+        position: clientChecklistItems.position,
+      })
+      .from(clientChecklistItems)
+      .where(eq(clientChecklistItems.projectId, project.id))
+      .orderBy(clientChecklistItems.position, clientChecklistItems.createdAt),
   ]);
 
   const sorted = [...qs].sort((a, b) => {
@@ -83,21 +98,35 @@ export const GET = route(async (_req, ctx) => {
       status: project.status,
     },
     questions: sorted,
+    checklistItems,
     latestBaseline: baselines[0] ?? null,
   });
 });
 
-const submitSchema = z.object({
-  answers: z
-    .array(
-      z.object({
-        questionId: z.string().uuid(),
-        answer: z.string().trim().min(1).max(4000),
-      }),
-    )
-    .min(1)
-    .max(60),
-});
+const submitSchema = z
+  .object({
+    answers: z
+      .array(
+        z.object({
+          questionId: z.string().uuid(),
+          answer: z.string().trim().min(1).max(4000),
+        }),
+      )
+      .max(60)
+      .default([]),
+    checklistUpdates: z
+      .array(
+        z.object({
+          itemId: z.string().uuid(),
+          clientValue: z.string().trim().min(1).max(1000),
+        }),
+      )
+      .max(60)
+      .default([]),
+  })
+  .refine((d) => d.answers.length > 0 || d.checklistUpdates.length > 0, {
+    message: "Provide at least one answer or checklist item.",
+  });
 
 export const POST = route(async (req, ctx) => {
   const { token } = await ctx.params;
@@ -106,6 +135,7 @@ export const POST = route(async (req, ctx) => {
   const body = parse(submitSchema, await req.json());
 
   let updatedCount = 0;
+  let checklistUpdatedCount = 0;
   await db.transaction(async (tx) => {
     for (const item of body.answers) {
       const res = await tx
@@ -126,6 +156,25 @@ export const POST = route(async (req, ctx) => {
       if (res.length) updatedCount++;
     }
 
+    for (const item of body.checklistUpdates) {
+      const res = await tx
+        .update(clientChecklistItems)
+        .set({
+          clientValue: item.clientValue,
+          status: "submitted",
+          submittedAt: new Date(),
+          updatedAt: new Date(),
+        })
+        .where(
+          and(
+            eq(clientChecklistItems.id, item.itemId),
+            eq(clientChecklistItems.projectId, project.id),
+          ),
+        )
+        .returning({ id: clientChecklistItems.id });
+      if (res.length) checklistUpdatedCount++;
+    }
+
     if (updatedCount > 0) {
       await tx.insert(activityLogs).values({
         projectId: project.id,
@@ -134,7 +183,16 @@ export const POST = route(async (req, ctx) => {
         detail: { count: updatedCount },
       });
     }
+
+    if (checklistUpdatedCount > 0) {
+      await tx.insert(activityLogs).values({
+        projectId: project.id,
+        userId: null,
+        action: "checklist.client_portal_submitted",
+        detail: { count: checklistUpdatedCount },
+      });
+    }
   });
 
-  return json({ ok: true, updatedCount });
+  return json({ ok: true, updatedCount, checklistUpdatedCount });
 });

@@ -13,6 +13,7 @@ import { parse, route, json, requireUser, rateLimit } from "@/lib/api";
 const createSchema = z.object({
   name: z.string().min(2, "Give the project a name.").max(160),
   client: z.string().max(160).default(""),
+  sourceType: z.enum(["message", "transcript"]).default("message"),
   request: z
     .string()
     .min(40, "Paste at least a few sentences of the original request.")
@@ -95,7 +96,11 @@ export const POST = route(async (req) => {
     await tx.insert(sourceRequests).values({
       projectId: created.id,
       content: body.request,
-      label: "Original client request",
+      label:
+        body.sourceType === "transcript"
+          ? "Discovery call transcript"
+          : "Original client request",
+      sourceType: body.sourceType,
     });
 
     return created;
