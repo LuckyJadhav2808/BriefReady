@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { cookies } from "next/headers";
 import { randomBytes, scryptSync, timingSafeEqual } from "crypto";
 import { eq, and, gt, sql } from "drizzle-orm";
@@ -57,8 +58,8 @@ export async function destroySession(): Promise<void> {
   store.delete(COOKIE);
 }
 
-/** Resolves the signed-in user or null. Never throws. */
-export async function getCurrentUser(): Promise<User | null> {
+/** Resolves the signed-in user or null. Deduplicated per RSC request via React.cache(). */
+export const getCurrentUser = cache(async (): Promise<User | null> => {
   try {
     const store = await cookies();
     const id = store.get(COOKIE)?.value;
@@ -73,7 +74,7 @@ export async function getCurrentUser(): Promise<User | null> {
   } catch {
     return null;
   }
-}
+});
 
 /* ---------------- password reset ---------------- */
 

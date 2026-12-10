@@ -1,18 +1,10 @@
 import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { and, eq, sql } from "drizzle-orm";
-import { db } from "@/db";
-import {
-  projects,
-  baselineVersions,
-  requirements,
-  clarificationQuestions,
-  deliverables,
-  scopeRequests,
-} from "@/db/schema";
+import { HydrationBoundary, QueryClient, dehydrate } from "@tanstack/react-query";
 import { getCurrentUser } from "@/lib/auth";
 import { isUuid } from "@/lib/api";
+import { loadProjectBundle } from "@/lib/project-loader";
 import { NavList } from "@/components/nav";
 import { NextStepBanner } from "@/components/app/next-step-banner";
 import {
@@ -32,55 +24,23 @@ export default async function ProjectLayout({
   const user = await getCurrentUser();
   if (!user) notFound();
 
-  const rows = await db
-    .select({
-      id: projects.id,
-      name: projects.name,
-      client: projects.client,
-      status: projects.status,
-    })
-    .from(projects)
-    .where(and(eq(projects.id, id), eq(projects.userId, user.id)))
-    .limit(1);
-  if (!rows.length) notFound();
-  const project = rows[0];
+  const bundle = await loadProjectBundle(id, user.id);
+  if (!bundle) notFound();
+  const { project } = bundle;
 
-  const [baselines, reqCountRow, openQCountRow, delCountRow, scopeCountRow] =
-    await Promise.all([
-      db
-        .select({ version: baselineVersions.version })
-        .from(baselineVersions)
-        .where(eq(baselineVersions.projectId, id)),
-      db
-        .select({ n: sql<number>`count(*)::int` })
-        .from(requirements)
-        .where(eq(requirements.projectId, id)),
-      db
-        .select({ n: sql<number>`count(*)::int` })
-        .from(clarificationQuestions)
-        .where(
-          and(
-            eq(clarificationQuestions.projectId, id),
-            eq(clarificationQuestions.status, "open"),
-          ),
-        ),
-      db
-        .select({ n: sql<number>`count(*)::int` })
-        .from(deliverables)
-        .where(eq(deliverables.projectId, id)),
-      db
-        .select({ n: sql<number>`count(*)::int` })
-        .from(scopeRequests)
-        .where(eq(scopeRequests.projectId, id)),
-    ]);
-
-  const latest = baselines.length
-    ? Math.max(...baselines.map((b) => b.version))
+  const latest = bundle.baselines.length
+    ? Math.max(...bundle.baselines.map((b) => b.version))
     : null;
-  const reqCount = reqCountRow[0]?.n ?? 0;
-  const openQCount = openQCountRow[0]?.n ?? 0;
-  const delCount = delCountRow[0]?.n ?? 0;
-  const scopeCount = scopeCountRow[0]?.n ?? 0;
+  const reqCount = bundle.requirements.length;
+  const openQCount = bundle.questions.filter((q) => q.status === "open").length;
+  const delCount = bundle.deliverables.length;
+  const scopeCount = bundle.scopeRequests.length;
+
+  const queryClient = new QueryClient();
+  queryClient.setQueryData(
+    [`/api/projects/${id}`],
+    JSON.parse(JSON.stringify(bundle)),
+  );
 
   const groups: ProjectNavGroup[] = [
     {
@@ -142,7 +102,8 @@ export default async function ProjectLayout({
   const mobileTabs = groups.flatMap((g) => g.items);
 
   return (
-    <ProjectShell groups={groups}>
+    <HydrationBoundary state={dehydrate(queryClient)}>
+      <ProjectShell groups={groups}>
       {/* ---- Flush Project Header Bar (sticky on md+ only so mobile stays spacious) ---- */}
       <div className="z-10 -mx-3.5 -mt-4 mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-rule bg-surface/95 px-3.5 py-3 backdrop-blur-md sm:-mx-5 sm:-mt-6 sm:px-5 md:sticky md:top-[57px] md:-mx-8 md:-mt-8 md:mb-5 md:gap-4 md:px-8 md:py-3.5">
         <div className="min-w-0">
@@ -214,5 +175,6 @@ export default async function ProjectLayout({
       <NextStepBanner projectId={id} />
       <div className="mt-5 min-w-0">{children}</div>
     </ProjectShell>
+    </HydrationBoundary>
   );
 }

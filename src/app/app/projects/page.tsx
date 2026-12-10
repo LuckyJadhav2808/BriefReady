@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { Suspense, useEffect, useMemo, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
 import { parseAsString, parseAsStringLiteral, useQueryState } from "nuqs";
 import { useDebounce } from "use-debounce";
 import { DropdownMenu } from "radix-ui";
@@ -68,7 +69,21 @@ export default function ProjectsPage() {
 
 function ProjectsContent() {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const { node, ok, error: fail } = useToast();
+
+  const prefetchProject = useCallback(
+    (projectId: string) => {
+      const path = `/api/projects/${projectId}`;
+      void queryClient.prefetchQuery({
+        queryKey: [path],
+        queryFn: () => api(path),
+        staleTime: 30_000,
+      });
+      router.prefetch(`/app/projects/${projectId}`);
+    },
+    [queryClient, router],
+  );
 
   const [rows, setRows] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
@@ -467,6 +482,8 @@ function ProjectsContent() {
               return (
                 <div
                   key={p.id}
+                  onMouseEnter={() => prefetchProject(p.id)}
+                  onFocus={() => prefetchProject(p.id)}
                   className="group flex flex-col justify-between rounded-2xl border border-rule bg-surface p-5 shadow-[var(--shadow-sm)] transition-all duration-150 hover:border-rule-strong hover:shadow-[var(--shadow-md)]"
                 >
                   <div>
@@ -539,6 +556,8 @@ function ProjectsContent() {
               return (
                 <div
                   key={p.id}
+                  onMouseEnter={() => prefetchProject(p.id)}
+                  onFocus={() => prefetchProject(p.id)}
                   className="grid grid-cols-1 gap-4 border-b border-rule px-5 py-4 transition-colors last:border-b-0 hover:bg-surface-2/40 md:grid-cols-[1.5fr_1fr_auto] md:items-center"
                 >
                   <div>
