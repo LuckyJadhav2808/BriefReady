@@ -626,6 +626,7 @@ export default function QuestionsPage() {
       <DialogModal
         open={outreachOpen}
         onOpenChange={setOutreachOpen}
+        size="lg"
         title="Client-ready clarification message"
         description={`Prepared from ${openQuestionsForOutreach.length} open question${openQuestionsForOutreach.length === 1 ? "" : "s"} in your current queue.`}
       >
@@ -668,9 +669,9 @@ export default function QuestionsPage() {
 
           <textarea
             readOnly
-            rows={12}
+            rows={10}
             value={outreachDraft}
-            className={`${textareaClass} font-mono text-xs leading-relaxed`}
+            className={`${textareaClass} max-h-[42dvh] font-mono text-xs leading-relaxed`}
           />
 
           <div className="flex items-center justify-end gap-2">
@@ -699,6 +700,7 @@ export default function QuestionsPage() {
       <DialogModal
         open={shareOpen}
         onOpenChange={setShareOpen}
+        size="lg"
         title="Client clarification portal link"
         description="Send this no-login link to your client. Answers they submit automatically land in Open Questions as client-confirmed."
       >

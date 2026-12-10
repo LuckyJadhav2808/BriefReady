@@ -871,6 +871,7 @@ export default function ScopeGuardPage() {
       <DialogModal
         open={replyOpen}
         onOpenChange={setReplyOpen}
+        size="lg"
         title="Boundary-safe client reply"
         description="Compiled from your baseline, ScopeGuard decisions, and change-order estimates."
       >
@@ -914,9 +915,9 @@ export default function ScopeGuardPage() {
           </div>
           <textarea
             readOnly
-            rows={13}
+            rows={10}
             value={clientReplyDraft}
-            className={`${textareaClass} font-mono text-xs leading-relaxed`}
+            className={`${textareaClass} max-h-[42dvh] font-mono text-xs leading-relaxed`}
           />
           <div className="flex justify-end gap-2">
             <Button variant="ghost" onClick={() => setReplyOpen(false)}>
