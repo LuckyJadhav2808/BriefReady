@@ -105,7 +105,7 @@ export default async function ProjectLayout({
     <HydrationBoundary state={dehydrate(queryClient)}>
       <ProjectShell groups={groups}>
       {/* ---- Flush Project Header Bar (sticky on md+ only so mobile stays spacious) ---- */}
-      <div className="z-10 -mx-3.5 -mt-4 mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-rule bg-surface/95 px-3.5 py-3 backdrop-blur-md sm:-mx-5 sm:-mt-6 sm:px-5 md:sticky md:top-[57px] md:-mx-8 md:-mt-8 md:mb-5 md:gap-4 md:px-8 md:py-3.5">
+      <div className="no-print z-10 -mx-3.5 -mt-4 mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-rule bg-surface/95 px-3.5 py-3 backdrop-blur-md sm:-mx-5 sm:-mt-6 sm:px-5 md:sticky md:top-[57px] md:-mx-8 md:-mt-8 md:mb-5 md:gap-4 md:px-8 md:py-3.5">
         <div className="min-w-0">
           <div className="flex items-center gap-2 text-xs text-ink-3">
             <span
