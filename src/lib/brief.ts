@@ -1,4 +1,9 @@
-import type { Requirement, Deliverable, ClarificationQuestion } from "@/db/schema";
+import type {
+  AcceptanceCriterion,
+  ClarificationQuestion,
+  Deliverable,
+  Requirement,
+} from "@/db/schema";
 
 export interface BriefEntry {
   id: string;
@@ -152,11 +157,17 @@ export function toMarkdown(input: {
   status: string;
   sections: BriefSection[];
   projectName: string;
+  client?: string;
+  deliverables?: Deliverable[];
+  criteria?: AcceptanceCriterion[];
 }): string {
   const lines: string[] = [];
   lines.push(`# ${input.title}`);
   lines.push("");
   lines.push(`**Project:** ${input.projectName}  `);
+  if (input.client?.trim()) {
+    lines.push(`**Client:** ${input.client.trim()}  `);
+  }
   lines.push(`**Version:** ${input.version}  `);
   lines.push(`**Status:** ${input.status}  `);
   lines.push(`**Exported:** ${new Date().toISOString().slice(0, 10)}`);
@@ -175,6 +186,25 @@ export function toMarkdown(input: {
       lines.push(`- ${e.text}`);
     }
     lines.push("");
+  }
+  if (input.deliverables?.length) {
+    lines.push("## Deliverables & Acceptance Criteria");
+    lines.push("");
+    const critByDel = new Map<string, AcceptanceCriterion[]>();
+    for (const c of input.criteria ?? []) {
+      const list = critByDel.get(c.deliverableId) ?? [];
+      list.push(c);
+      critByDel.set(c.deliverableId, list);
+    }
+    for (const d of input.deliverables) {
+      lines.push(`### ${d.title} (${d.status.replace(/_/g, " ")})`);
+      if (d.description) lines.push(d.description);
+      const cs = critByDel.get(d.id) ?? [];
+      for (const c of cs) {
+        lines.push(`- [${c.done ? "x" : " "}] ${c.text}`);
+      }
+      lines.push("");
+    }
   }
   lines.push("---");
   lines.push("");

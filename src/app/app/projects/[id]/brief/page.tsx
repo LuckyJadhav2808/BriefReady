@@ -160,6 +160,9 @@ export default function BriefPage() {
       status: data?.project.status ?? "draft",
       sections,
       projectName: data?.project.name ?? "",
+      client: data?.project.client ?? "",
+      deliverables: data?.deliverables ?? [],
+      criteria: data?.criteria ?? [],
     });
 
   const exportMd = () => {
@@ -170,6 +173,26 @@ export default function BriefPage() {
       "text/markdown",
     );
     ok("Markdown downloaded.");
+  };
+
+  const exportJson = () => {
+    if (!data) return;
+    const payload = {
+      exportedAt: new Date().toISOString(),
+      project: data.project,
+      brief: { title, sections },
+      requirements: data.requirements,
+      questions: data.questions,
+      deliverables: data.deliverables,
+      criteria: data.criteria,
+      baselines: data.baselines,
+    };
+    download(
+      `${(data.project.name || "project").replace(/[^\w]+/g, "-").toLowerCase()}-bundle.json`,
+      JSON.stringify(payload, null, 2),
+      "application/json",
+    );
+    ok("Project JSON downloaded.");
   };
 
   const copyMd = async () => {
@@ -358,6 +381,13 @@ export default function BriefPage() {
                   >
                     <Download className="h-3.5 w-3.5 text-ink-4" />
                     Download .md file
+                  </DropdownMenu.Item>
+                  <DropdownMenu.Item
+                    onSelect={() => exportJson()}
+                    className="flex cursor-pointer items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium text-ink-2 outline-none hover:bg-surface-2 hover:text-ink"
+                  >
+                    <Download className="h-3.5 w-3.5 text-ink-4" />
+                    Download .json bundle
                   </DropdownMenu.Item>
                   <DropdownMenu.Item
                     onSelect={() => handlePrint()}
@@ -581,16 +611,21 @@ export default function BriefPage() {
                 {title}
               </h1>
             ) : (
-              <input
-                value={title}
-                onChange={(e) => {
-                  const nextTitle = e.target.value;
-                  setTitle(nextTitle);
-                  touch(sections, nextTitle);
-                }}
-                aria-label="Brief title"
-                className="w-full rounded-lg border border-transparent bg-transparent px-1 py-0.5 font-display text-[clamp(1.75rem,3.4vw,2.5rem)] font-semibold leading-[1.05] tracking-[-0.02em] text-ink transition-colors hover:border-rule focus:border-teal focus:outline-none"
-              />
+              <>
+                <h1 className="print-only font-display text-3xl font-semibold leading-tight tracking-[-0.02em] text-ink">
+                  {title}
+                </h1>
+                <input
+                  value={title}
+                  onChange={(e) => {
+                    const nextTitle = e.target.value;
+                    setTitle(nextTitle);
+                    touch(sections, nextTitle);
+                  }}
+                  aria-label="Brief title"
+                  className="no-print w-full rounded-lg border border-transparent bg-transparent px-1 py-0.5 font-display text-[clamp(1.75rem,3.4vw,2.5rem)] font-semibold leading-[1.05] tracking-[-0.02em] text-ink transition-colors hover:border-rule focus:border-teal focus:outline-none"
+                />
+              </>
             )}
             <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-[0.6875rem] uppercase tracking-[0.1em] text-ink-4">
               <span>{data.project.name}</span>
@@ -645,22 +680,27 @@ export default function BriefPage() {
                   {preview ? (
                     <h2 className="font-display text-2xl text-ink">{sec.title}</h2>
                   ) : (
-                    <div className="flex min-w-0 flex-1 items-center gap-2.5">
-                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-surface-2 font-mono text-xs font-semibold text-ink-3">
-                        {String(si + 1).padStart(2, "0")}
-                      </span>
-                      <input
-                        value={sec.title}
-                        aria-label="Section title"
-                        onChange={(e) => {
-                          const next = sections.map((s, i) =>
-                            i === si ? { ...s, title: e.target.value } : s,
-                          );
-                          touch(next);
-                        }}
-                        className="min-w-[12ch] flex-1 rounded-lg border border-transparent bg-transparent px-2 py-1 font-display text-xl font-semibold text-ink transition-colors hover:border-rule focus:border-teal focus:outline-none"
-                      />
-                    </div>
+                    <>
+                      <h2 className="print-only font-display text-2xl text-ink">
+                        {sec.title}
+                      </h2>
+                      <div className="no-print flex min-w-0 flex-1 items-center gap-2.5">
+                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-surface-2 font-mono text-xs font-semibold text-ink-3">
+                          {String(si + 1).padStart(2, "0")}
+                        </span>
+                        <input
+                          value={sec.title}
+                          aria-label="Section title"
+                          onChange={(e) => {
+                            const next = sections.map((s, i) =>
+                              i === si ? { ...s, title: e.target.value } : s,
+                            );
+                            touch(next);
+                          }}
+                          className="min-w-[12ch] flex-1 rounded-lg border border-transparent bg-transparent px-2 py-1 font-display text-xl font-semibold text-ink transition-colors hover:border-rule focus:border-teal focus:outline-none"
+                        />
+                      </div>
+                    </>
                   )}
 
                   {!preview && (
@@ -735,7 +775,20 @@ export default function BriefPage() {
                               </div>
                             </>
                           ) : (
-                            <div className="space-y-2">
+                            <>
+                              <div className="print-only grid grid-cols-[auto_1fr] gap-3">
+                                <span
+                                  className={`mt-1 inline-flex h-fit shrink-0 items-center rounded-md border px-1.5 py-0.5 text-[0.5625rem] font-bold uppercase tracking-[0.1em] ${
+                                    SOURCE_META[entry.source].className
+                                  }`}
+                                >
+                                  {SOURCE_META[entry.source].label}
+                                </span>
+                                <div>
+                                  <Markdown content={entry.text} />
+                                </div>
+                              </div>
+                              <div className="no-print space-y-2">
                               <div className="flex flex-wrap items-center justify-between gap-2">
                                 <div className="flex flex-wrap items-center gap-2">
                                   <span
@@ -868,7 +921,8 @@ export default function BriefPage() {
                                 }}
                                 className="w-full resize-none rounded-lg bg-transparent px-1 py-0.5 text-[0.9375rem] leading-relaxed text-ink focus:outline-none"
                               />
-                            </div>
+                              </div>
+                            </>
                           )}
                         </li>
                       );
