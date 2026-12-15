@@ -3,7 +3,7 @@
  *
  * BriefReady works with or without external credentials:
  *   - Configured LLM providers are tried in priority order:
- *     OpenRouter -> Gemini -> Anthropic -> OpenAI.
+ *     OpenRouter -> Gemini -> Anthropic -> OpenAI -> NVIDIA NIM.
  *   - If the primary provider fails, the next configured provider is tried
  *     automatically as a fallback.
  *   - If no provider is configured (or all fail), the deterministic extractor
@@ -15,6 +15,7 @@ export type ProviderName =
   | "gemini"
   | "anthropic"
   | "openai"
+  | "nvidia"
   | "deterministic";
 
 export interface LlmMessage {
@@ -57,6 +58,12 @@ function configuredProviders(): ProviderConfig[] {
     list.push({
       provider: "openai",
       model: process.env.OPENAI_MODEL || "gpt-4o-mini",
+    });
+  }
+  if (process.env.NVIDIA_API_KEY) {
+    list.push({
+      provider: "nvidia",
+      model: process.env.NVIDIA_MODEL || "meta/llama-3.3-70b-instruct",
     });
   }
   return list;
@@ -160,6 +167,30 @@ async function callSingleProvider(
       .map((c: { type: string; text?: string }) => (c.type === "text" ? c.text : ""))
       .join("");
     if (!text) throw new Error("anthropic returned empty response");
+    return { text, provider: cfg.provider, model: cfg.model };
+  }
+
+  if (cfg.provider === "nvidia") {
+    const res = await fetch("https://integrate.api.nvidia.com/v1/chat/completions", {
+      method: "POST",
+      signal: combined,
+      headers: {
+        "content-type": "application/json",
+        authorization: `Bearer ${process.env.NVIDIA_API_KEY!}`,
+      },
+      body: JSON.stringify({
+        model: cfg.model,
+        temperature: 0,
+        messages: [
+          { role: "system", content: system },
+          { role: "user", content: user },
+        ],
+      }),
+    });
+    if (!res.ok) throw new Error(`nvidia ${res.status}`);
+    const data = await res.json();
+    const text = data?.choices?.[0]?.message?.content ?? "";
+    if (!text) throw new Error("nvidia returned empty response");
     return { text, provider: cfg.provider, model: cfg.model };
   }
 
