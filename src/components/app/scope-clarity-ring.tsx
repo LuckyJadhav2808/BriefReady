@@ -22,7 +22,7 @@ export function ScopeClarityRing({
   const readyToLock = total > 0 && missing === 0 && unclear === 0;
 
   return (
-    <div className="flex flex-wrap items-center gap-5 rounded-xl border border-rule/80 bg-bg/60 p-4">
+    <div className="flex flex-col gap-4 rounded-xl border border-rule/80 bg-bg/60 p-4 sm:flex-row sm:items-center sm:gap-5">
       <div className="relative h-24 w-24 shrink-0">
         <svg viewBox="0 0 100 100" className="h-full w-full -rotate-90" aria-hidden>
           <circle
@@ -84,7 +84,7 @@ export function ScopeClarityRing({
         </div>
       </div>
 
-      <div className="min-w-[180px] flex-1 space-y-2">
+      <div className="w-full min-w-0 flex-1 space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="text-xs font-semibold text-ink">Scope Clarity</span>
           <Badge tone={readyToLock ? "teal" : total === 0 ? "neutral" : "amber"}>

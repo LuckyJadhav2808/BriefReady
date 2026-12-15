@@ -88,14 +88,27 @@ export function ProjectHealthChart({
               }}
             />
             <Legend wrapperStyle={{ fontSize: "11px" }} />
-            <Bar dataKey="Confirmed" stackId="a" fill="var(--teal)" barSize={20} />
-            <Bar dataKey="Unclear" stackId="a" fill="var(--amber)" barSize={20} />
+            <Bar
+              dataKey="Confirmed"
+              stackId="a"
+              fill="var(--teal)"
+              barSize={20}
+              isAnimationActive={false}
+            />
+            <Bar
+              dataKey="Unclear"
+              stackId="a"
+              fill="var(--amber)"
+              barSize={20}
+              isAnimationActive={false}
+            />
             <Bar
               dataKey="Missing"
               stackId="a"
               fill="var(--coral)"
               radius={[0, 6, 6, 0]}
               barSize={20}
+              isAnimationActive={false}
             />
           </BarChart>
         </ResponsiveContainer>
@@ -144,7 +157,12 @@ export function OverviewChart({ data }: { data: OverviewChartDatum[] }) {
                 color: "var(--ink)",
               }}
             />
-            <Bar dataKey="count" radius={[6, 6, 0, 0]} maxBarSize={52}>
+            <Bar
+              dataKey="count"
+              radius={[6, 6, 0, 0]}
+              maxBarSize={52}
+              isAnimationActive={false}
+            >
               {data.map((entry) => (
                 <Cell key={entry.name} fill={entry.color} />
               ))}

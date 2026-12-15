@@ -396,8 +396,8 @@ export default function DossierPage() {
 
       {/* 3. Main 2-Column Command Center */}
       <div className="grid gap-6 lg:grid-cols-[1.35fr_1fr]">
-        {/* Left: Original Client Request + Workflow Readiness */}
-        <div className="space-y-6">
+        {/* Left: Workflow Readiness + Original Client Request */}
+        <div className="min-w-0 space-y-6">
           {/* Workflow Readiness Checklist */}
           <section className="rounded-2xl border border-rule bg-surface p-6 shadow-[var(--shadow-sm)]">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-rule pb-3">
@@ -539,8 +539,8 @@ export default function DossierPage() {
           </section>
         </div>
 
-        {/* Right: Client Homework, Recent Activity & Analysis History */}
-        <div className="space-y-6">
+        {/* Right: Client Homework & Tabbed Activity/Runs */}
+        <div className="min-w-0 space-y-6">
           <section className="rounded-2xl border border-rule bg-surface p-6 shadow-[var(--shadow-sm)]">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule pb-3">
               <div className="flex items-center gap-2">
@@ -577,7 +577,7 @@ export default function DossierPage() {
                   }
                 }}
                 placeholder="Add item needed from client (e.g. Figma link)…"
-                className={`${inputClass} min-w-[200px] flex-1`}
+                className={`${inputClass} min-w-0 w-full sm:flex-1`}
               />
               <select
                 value={newHwCategory}
