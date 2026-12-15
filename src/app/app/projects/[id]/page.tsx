@@ -420,6 +420,8 @@ export default function DossierPage() {
                 confirmed={confirmedCount}
                 unclear={unclearCount}
                 missing={missingCount}
+                onAnalyze={() => void reanalyze()}
+                analyzing={busy}
               />
             </div>
 

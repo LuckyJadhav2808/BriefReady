@@ -42,6 +42,11 @@ const ProjectHealthChart = dynamic(
   },
 );
 
+const ChartEmptyState = dynamic(
+  () => import("@/components/app/overview-chart").then((m) => m.ChartEmptyState),
+  { ssr: false },
+);
+
 export interface OverviewProjectCard {
   id: string;
   name: string;
@@ -454,10 +459,14 @@ export function OverviewWorkspace({
           </div>
         </section>
       ) : view === "analytics" ? (
-        <div className="space-y-6">
-          <ProjectHealthChart projects={projects} />
-          <OverviewChart data={chartData} />
-        </div>
+        chartData.some((d) => d.count > 0) ? (
+          <div className="space-y-6">
+            <ProjectHealthChart projects={projects} />
+            <OverviewChart data={chartData} />
+          </div>
+        ) : (
+          <ChartEmptyState />
+        )
       ) : (
         <section>
           <div className="mb-4 flex items-center justify-between">

@@ -1,25 +1,74 @@
-import { Badge } from "@/components/ui";
+import { Sparkles } from "lucide-react";
+import { Badge, Button } from "@/components/ui";
 
 export function ScopeClarityRing({
   confirmed,
   unclear,
   missing,
+  onAnalyze,
+  analyzing = false,
 }: {
   confirmed: number;
   unclear: number;
   missing: number;
+  onAnalyze?: () => void;
+  analyzing?: boolean;
 }) {
   const total = confirmed + unclear + missing;
   const clarityPct = total > 0 ? Math.round((confirmed / total) * 100) : 0;
 
+  if (total === 0) {
+    return (
+      <div className="flex flex-col items-start gap-4 rounded-xl border border-dashed border-rule bg-bg/60 p-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center gap-4">
+          <div className="relative h-16 w-16 shrink-0">
+            <svg viewBox="0 0 100 100" className="h-full w-full" aria-hidden>
+              <circle
+                cx="50"
+                cy="50"
+                r="38"
+                fill="none"
+                stroke="var(--rule-strong)"
+                strokeWidth="8"
+                strokeDasharray="10 8"
+              />
+            </svg>
+            <div className="absolute inset-0 flex items-center justify-center">
+              <span className="mono text-xs font-semibold text-ink-4">—</span>
+            </div>
+          </div>
+          <div>
+            <div className="text-xs font-semibold text-ink">
+              No requirements extracted yet
+            </div>
+            <p className="mt-0.5 text-xs text-ink-3">
+              Run AI extraction on the client request to score scope clarity and surface gaps.
+            </p>
+          </div>
+        </div>
+        {onAnalyze && (
+          <Button
+            variant="outline"
+            disabled={analyzing}
+            onClick={onAnalyze}
+            className="shrink-0"
+          >
+            <Sparkles className="h-3.5 w-3.5" />
+            {analyzing ? "Analyzing…" : "Run AI analysis"}
+          </Button>
+        )}
+      </div>
+    );
+  }
+
   const r = 38;
   const c = 2 * Math.PI * r;
 
-  const segConfirmed = total > 0 ? (confirmed / total) * c : 0;
-  const segUnclear = total > 0 ? (unclear / total) * c : 0;
-  const segMissing = total > 0 ? (missing / total) * c : 0;
+  const segConfirmed = (confirmed / total) * c;
+  const segUnclear = (unclear / total) * c;
+  const segMissing = (missing / total) * c;
 
-  const readyToLock = total > 0 && missing === 0 && unclear === 0;
+  const readyToLock = missing === 0 && unclear === 0;
 
   return (
     <div className="flex flex-col gap-4 rounded-xl border border-rule/80 bg-bg/60 p-4 sm:flex-row sm:items-center sm:gap-5">
@@ -33,45 +82,41 @@ export function ScopeClarityRing({
             stroke="var(--surface-2)"
             strokeWidth="10"
           />
-          {total > 0 && (
-            <>
-              {segConfirmed > 0 && (
-                <circle
-                  cx="50"
-                  cy="50"
-                  r={r}
-                  fill="none"
-                  stroke="var(--teal)"
-                  strokeWidth="10"
-                  strokeDasharray={`${segConfirmed} ${c}`}
-                  strokeDashoffset={0}
-                />
-              )}
-              {segUnclear > 0 && (
-                <circle
-                  cx="50"
-                  cy="50"
-                  r={r}
-                  fill="none"
-                  stroke="var(--amber)"
-                  strokeWidth="10"
-                  strokeDasharray={`${segUnclear} ${c}`}
-                  strokeDashoffset={-segConfirmed}
-                />
-              )}
-              {segMissing > 0 && (
-                <circle
-                  cx="50"
-                  cy="50"
-                  r={r}
-                  fill="none"
-                  stroke="var(--coral)"
-                  strokeWidth="10"
-                  strokeDasharray={`${segMissing} ${c}`}
-                  strokeDashoffset={-(segConfirmed + segUnclear)}
-                />
-              )}
-            </>
+          {segConfirmed > 0 && (
+            <circle
+              cx="50"
+              cy="50"
+              r={r}
+              fill="none"
+              stroke="var(--teal)"
+              strokeWidth="10"
+              strokeDasharray={`${segConfirmed} ${c}`}
+              strokeDashoffset={0}
+            />
+          )}
+          {segUnclear > 0 && (
+            <circle
+              cx="50"
+              cy="50"
+              r={r}
+              fill="none"
+              stroke="var(--amber)"
+              strokeWidth="10"
+              strokeDasharray={`${segUnclear} ${c}`}
+              strokeDashoffset={-segConfirmed}
+            />
+          )}
+          {segMissing > 0 && (
+            <circle
+              cx="50"
+              cy="50"
+              r={r}
+              fill="none"
+              stroke="var(--coral)"
+              strokeWidth="10"
+              strokeDasharray={`${segMissing} ${c}`}
+              strokeDashoffset={-(segConfirmed + segUnclear)}
+            />
           )}
         </svg>
         <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
@@ -87,12 +132,8 @@ export function ScopeClarityRing({
       <div className="w-full min-w-0 flex-1 space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="text-xs font-semibold text-ink">Scope Clarity</span>
-          <Badge tone={readyToLock ? "teal" : total === 0 ? "neutral" : "amber"}>
-            {total === 0
-              ? "No requirements"
-              : readyToLock
-                ? "Ready to lock"
-                : "Needs clarification"}
+          <Badge tone={readyToLock ? "teal" : "amber"}>
+            {readyToLock ? "Ready to lock" : "Needs clarification"}
           </Badge>
         </div>
 
