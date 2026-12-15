@@ -59,6 +59,7 @@ export default function DossierPage() {
   const [newHwLabel, setNewHwLabel] = useState("");
   const [newHwCategory, setNewHwCategory] = useState<"asset" | "access" | "content" | "decision">("asset");
   const [hwBusy, setHwBusy] = useState(false);
+  const [historyTab, setHistoryTab] = useState<"activity" | "runs">("activity");
 
   if (loading) {
     return (
@@ -238,43 +239,22 @@ export default function DossierPage() {
     <div className="space-y-6">
       {node}
 
-      {/* 1. Executive Project Header */}
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-rule pb-5">
-        <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="label text-ink-4">Project overview</span>
-            <Badge
-              tone={
-                project.status === "approved"
-                  ? "teal"
-                  : project.status === "in_review"
-                    ? "amber"
-                    : "neutral"
-              }
+      {/* 1. Compact Overview Action Toolbar (project name & status live in sticky ProjectLayout bar above) */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rule bg-surface px-4 py-3 shadow-[var(--shadow-sm)]">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <span className="label text-ink-4">Overview</span>
+          <span className="text-xs font-medium text-ink-2">
+            {readinessDone} of {readiness.length} milestones complete
+          </span>
+          <InfoTooltip label="Review scope clarity, inspect the original client request, track client homework, or run AI extraction.">
+            <button
+              type="button"
+              aria-label="About project overview"
+              className="inline-flex h-5 w-5 items-center justify-center rounded-full text-ink-4 hover:bg-surface-2 hover:text-ink"
             >
-              {project.status === "approved"
-                ? "Baseline approved"
-                : project.status === "in_review"
-                  ? "In review"
-                  : "Draft"}
-            </Badge>
-            <InfoTooltip label="Your single command center for this project: review readiness, trace the original client request, inspect recent activity, or run AI extraction.">
-              <button
-                type="button"
-                aria-label="About project overview"
-                className="inline-flex h-5 w-5 items-center justify-center rounded-full text-ink-4 hover:bg-surface-2 hover:text-ink"
-              >
-                <HelpCircle className="h-3.5 w-3.5" />
-              </button>
-            </InfoTooltip>
-          </div>
-          <h1 className="mt-2 font-display text-[clamp(1.75rem,3.4vw,2.5rem)] font-semibold leading-[1.05] tracking-[-0.02em] text-ink">
-            {project.name}
-          </h1>
-          <p className="mt-1.5 text-sm text-ink-3">
-            {project.client ? `Client: ${project.client}` : "No client recorded"} ·{" "}
-            {readinessDone} of {readiness.length} readiness milestones complete
-          </p>
+              <HelpCircle className="h-3.5 w-3.5" />
+            </button>
+          </InfoTooltip>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 no-print">
@@ -443,34 +423,40 @@ export default function DossierPage() {
               />
             </div>
 
-            <ul className="mt-3 divide-y divide-rule">
+            {/* Compact horizontal 5-node milestone track */}
+            <div className="mt-4 grid grid-cols-2 gap-2 border-t border-rule pt-4 sm:grid-cols-5">
               {readiness.map((step, i) => (
-                <li key={step.label}>
-                  <Link
-                    href={step.href}
-                    className="group flex items-center justify-between gap-3 py-3 transition-colors hover:text-teal"
-                  >
-                    <div className="flex min-w-0 items-center gap-3">
-                      <span
-                        className={`mono flex h-6 w-6 shrink-0 items-center justify-center rounded-full border text-[0.6875rem] font-bold ${
-                          step.done
-                            ? "border-teal/40 bg-teal-soft text-teal"
-                            : "border-rule bg-bg text-ink-4"
-                        }`}
-                      >
-                        {step.done ? <CheckCircle2 className="h-3.5 w-3.5" /> : i + 1}
-                      </span>
-                      <span className="truncate text-sm font-medium text-ink group-hover:text-teal">
-                        {step.label}
-                      </span>
-                    </div>
-                    <span className="mono shrink-0 text-[0.6875rem] text-ink-4 group-hover:text-teal">
-                      {step.meta} →
+                <Link
+                  key={step.label}
+                  href={step.href}
+                  title={`${step.label}: ${step.meta}`}
+                  className={`group flex flex-col justify-between rounded-xl border p-2.5 text-left transition-colors ${
+                    step.done
+                      ? "border-teal/30 bg-teal-soft/35 hover:border-teal"
+                      : "border-rule bg-bg hover:border-ink-4"
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-1">
+                    <span
+                      className={`mono flex h-5 w-5 items-center justify-center rounded-full text-[0.625rem] font-bold ${
+                        step.done
+                          ? "bg-teal text-bg"
+                          : "bg-surface-2 text-ink-4"
+                      }`}
+                    >
+                      {step.done ? <Check className="h-3 w-3" /> : i + 1}
                     </span>
-                  </Link>
-                </li>
+                    <span className="text-[0.625rem] text-ink-4 group-hover:text-teal">→</span>
+                  </div>
+                  <div className="mt-2 truncate text-xs font-semibold text-ink">
+                    {["Source", "Requirements", "Questions", "Brief", "Baseline"][i]}
+                  </div>
+                  <div className="mt-0.5 truncate text-[0.625rem] text-ink-3">
+                    {step.meta}
+                  </div>
+                </Link>
               ))}
-            </ul>
+            </div>
           </section>
 
           {/* Original Client Request */}
@@ -691,53 +677,61 @@ export default function DossierPage() {
             )}
           </section>
 
+          {/* Combined Tabbed Card: Activity | AI Runs */}
           <section className="rounded-2xl border border-rule bg-surface p-6 shadow-[var(--shadow-sm)]">
-            <div className="flex items-center justify-between border-b border-rule pb-3">
-              <div className="flex items-center gap-2">
-                <Activity className="h-4 w-4 text-lavender" />
-                <span className="label text-ink-4">Recent activity</span>
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule pb-3">
+              <div className="inline-flex rounded-xl border border-rule bg-surface-2 p-0.5">
+                <button
+                  type="button"
+                  onClick={() => setHistoryTab("activity")}
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1 text-xs font-semibold transition ${
+                    historyTab === "activity"
+                      ? "bg-surface text-ink shadow-[var(--shadow-sm)]"
+                      : "text-ink-3 hover:text-ink"
+                  }`}
+                >
+                  <Activity className="h-3.5 w-3.5 text-lavender" />
+                  Activity ({activity?.length ?? 0})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setHistoryTab("runs")}
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1 text-xs font-semibold transition ${
+                    historyTab === "runs"
+                      ? "bg-surface text-ink shadow-[var(--shadow-sm)]"
+                      : "text-ink-3 hover:text-ink"
+                  }`}
+                >
+                  <Sparkles className="h-3.5 w-3.5 text-amber" />
+                  AI Runs ({runs.length})
+                </button>
               </div>
-              <span className="mono text-[0.6875rem] text-ink-4">
-                {activity?.length ?? 0} events
-              </span>
             </div>
 
-            {!activity || activity.length === 0 ? (
-              <p className="mt-4 text-xs text-ink-4">
-                No activity logged yet. Actions across requirements, questions,
-                deliverables, and baselines appear here.
-              </p>
-            ) : (
-              <ul className="mt-3 max-h-72 space-y-2.5 overflow-y-auto pr-1">
-                {activity.slice(0, 12).map((ev) => (
-                  <li
-                    key={ev.id}
-                    className="flex items-center justify-between gap-3 rounded-xl border border-rule/70 bg-bg px-3 py-2 text-xs"
-                  >
-                    <span className="font-medium capitalize text-ink-2">
-                      {formatActivityLabel(ev.action)}
-                    </span>
-                    <span className="mono shrink-0 text-[0.625rem] text-ink-4">
-                      {new Date(ev.createdAt).toISOString().slice(5, 16).replace("T", " ")}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-
-          <section className="rounded-2xl border border-rule bg-surface p-6 shadow-[var(--shadow-sm)]">
-            <div className="flex items-center justify-between border-b border-rule pb-3">
-              <div className="flex items-center gap-2">
-                <Sparkles className="h-4 w-4 text-amber" />
-                <span className="label text-ink-4">Analysis runs</span>
-              </div>
-              <span className="mono text-[0.6875rem] text-ink-4">
-                {runs.length} total
-              </span>
-            </div>
-
-            {runs.length === 0 ? (
+            {historyTab === "activity" ? (
+              !activity || activity.length === 0 ? (
+                <p className="mt-4 text-xs text-ink-4">
+                  No activity logged yet. Actions across requirements, questions,
+                  deliverables, and baselines appear here.
+                </p>
+              ) : (
+                <ul className="mt-3 max-h-72 space-y-2.5 overflow-y-auto pr-1">
+                  {activity.slice(0, 12).map((ev) => (
+                    <li
+                      key={ev.id}
+                      className="flex items-center justify-between gap-3 rounded-xl border border-rule/70 bg-bg px-3 py-2 text-xs"
+                    >
+                      <span className="font-medium capitalize text-ink-2">
+                        {formatActivityLabel(ev.action)}
+                      </span>
+                      <span className="mono shrink-0 text-[0.625rem] text-ink-4">
+                        {new Date(ev.createdAt).toISOString().slice(5, 16).replace("T", " ")}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )
+            ) : runs.length === 0 ? (
               <p className="mt-4 text-xs text-ink-4">
                 No analysis runs recorded yet. Click Run AI analysis above to extract
                 structured scope.
