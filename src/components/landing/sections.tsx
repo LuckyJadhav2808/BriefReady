@@ -14,6 +14,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 export function SiteNav() {
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
+  const [activeHref, setActiveHref] = useState("#product");
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
@@ -52,16 +53,27 @@ export function SiteNav() {
           </span>
         </Link>
 
-        <nav className="hidden items-center gap-7 md:flex">
-          {links.map((l) => (
-            <a
-              key={l.href}
-              href={l.href}
-              className="text-xs font-medium text-ink-3 transition-colors hover:text-ink"
-            >
-              {l.label}
-            </a>
-          ))}
+        <nav
+          aria-label="Primary"
+          className="hidden items-center gap-1 rounded-full border border-rule bg-surface/95 p-1 shadow-[var(--shadow-sm)] backdrop-blur-md md:flex"
+        >
+          {links.map((l) => {
+            const active = activeHref === l.href;
+            return (
+              <a
+                key={l.href}
+                href={l.href}
+                onClick={() => setActiveHref(l.href)}
+                className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition-all ${
+                  active
+                    ? "bg-ink font-semibold text-bg shadow-[var(--shadow-sm)]"
+                    : "text-ink-3 hover:bg-surface-2 hover:text-ink"
+                }`}
+              >
+                {l.label}
+              </a>
+            );
+          })}
         </nav>
 
         <div className="flex items-center gap-2.5">
