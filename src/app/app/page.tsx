@@ -48,6 +48,10 @@ export default async function OverviewPage() {
   };
 
   const reqByProject = new Map<string, number>();
+  const reqBreakdownByProject = new Map<
+    string,
+    { confirmed: number; unclear: number; missing: number }
+  >();
   const delByProject = new Map<string, number>();
   const baselineByProject = new Map<string, number>();
   const excerptByProject = new Map<string, string>();
@@ -67,11 +71,12 @@ export default async function OverviewPage() {
         db
           .select({
             pid: requirements.projectId,
+            c: requirements.classification,
             n: sql<number>`count(*)::int`,
           })
           .from(requirements)
           .where(inArray(requirements.projectId, ids))
-          .groupBy(requirements.projectId),
+          .groupBy(requirements.projectId, requirements.classification),
         db
           .select({
             id: deliverables.id,
@@ -125,7 +130,18 @@ export default async function OverviewPage() {
       if (r.c === "unclear") stats.unclear = r.n;
       if (r.c === "missing") stats.missing = r.n;
     }
-    for (const r of reqCounts) reqByProject.set(r.pid, r.n);
+    for (const r of reqCounts) {
+      reqByProject.set(r.pid, (reqByProject.get(r.pid) ?? 0) + r.n);
+      const curr = reqBreakdownByProject.get(r.pid) ?? {
+        confirmed: 0,
+        unclear: 0,
+        missing: 0,
+      };
+      if (r.c === "confirmed") curr.confirmed += r.n;
+      else if (r.c === "unclear") curr.unclear += r.n;
+      else if (r.c === "missing") curr.missing += r.n;
+      reqBreakdownByProject.set(r.pid, curr);
+    }
     for (const d of delRows) {
       delByProject.set(d.projectId, (delByProject.get(d.projectId) ?? 0) + 1);
     }
@@ -165,19 +181,29 @@ export default async function OverviewPage() {
     }
   }
 
-  const projectCards: OverviewProjectCard[] = allProjects.map((p) => ({
-    id: p.id,
-    name: p.name,
-    client: p.client,
-    status: p.status,
-    updatedAt: p.updatedAt.toISOString().slice(0, 10),
-    reqCount: reqByProject.get(p.id) ?? 0,
-    delCount: delByProject.get(p.id) ?? 0,
-    baselineVersion: baselineByProject.get(p.id) ?? null,
-    excerpt:
-      excerptByProject.get(p.id)?.trim() ||
-      "Original client request stored immutably. Open the dossier to inspect traced requirements and scope.",
-  }));
+  const projectCards: OverviewProjectCard[] = allProjects.map((p) => {
+    const bd = reqBreakdownByProject.get(p.id) ?? {
+      confirmed: 0,
+      unclear: 0,
+      missing: 0,
+    };
+    return {
+      id: p.id,
+      name: p.name,
+      client: p.client,
+      status: p.status,
+      updatedAt: p.updatedAt.toISOString().slice(0, 10),
+      reqCount: reqByProject.get(p.id) ?? 0,
+      confirmed: bd.confirmed,
+      unclear: bd.unclear,
+      missing: bd.missing,
+      delCount: delByProject.get(p.id) ?? 0,
+      baselineVersion: baselineByProject.get(p.id) ?? null,
+      excerpt:
+        excerptByProject.get(p.id)?.trim() ||
+        "Original client request stored immutably. Open the dossier to inspect traced requirements and scope.",
+    };
+  });
 
   const chartData = [
     { name: "Confirmed", count: stats.confirmed, color: "var(--teal)" },

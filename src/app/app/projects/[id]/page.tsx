@@ -36,6 +36,7 @@ import {
 import { api, ClientApiError, copyText } from "@/lib/client";
 import { useProject } from "@/lib/use-project";
 import { deliverableProgress } from "@/lib/brief";
+import { ScopeClarityRing } from "@/components/app/scope-clarity-ring";
 
 function formatActivityLabel(action: string): string {
   return action
@@ -432,6 +433,14 @@ export default function DossierPage() {
               <Badge tone={readinessDone === readiness.length ? "teal" : "amber"}>
                 {readinessPct}% ready
               </Badge>
+            </div>
+
+            <div className="mt-4">
+              <ScopeClarityRing
+                confirmed={confirmedCount}
+                unclear={unclearCount}
+                missing={missingCount}
+              />
             </div>
 
             <ul className="mt-3 divide-y divide-rule">

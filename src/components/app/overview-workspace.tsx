@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { parseAsString, parseAsStringLiteral, useQueryState } from "nuqs";
@@ -19,7 +20,27 @@ import {
 } from "lucide-react";
 import { api, ClientApiError, DELIVERABLE_STATUS } from "@/lib/client";
 import { Badge, useToast } from "@/components/ui";
-import { OverviewChart, type OverviewChartDatum } from "@/components/app/overview-chart";
+import type { OverviewChartDatum } from "@/components/app/overview-chart";
+
+const OverviewChart = dynamic(
+  () => import("@/components/app/overview-chart").then((m) => m.OverviewChart),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="mt-6 h-56 animate-pulse rounded-2xl border border-rule bg-surface-2/40" />
+    ),
+  },
+);
+
+const ProjectHealthChart = dynamic(
+  () => import("@/components/app/overview-chart").then((m) => m.ProjectHealthChart),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="mt-6 h-60 animate-pulse rounded-2xl border border-rule bg-surface-2/40" />
+    ),
+  },
+);
 
 export interface OverviewProjectCard {
   id: string;
@@ -28,6 +49,9 @@ export interface OverviewProjectCard {
   status: string;
   updatedAt: string;
   reqCount: number;
+  confirmed: number;
+  unclear: number;
+  missing: number;
   delCount: number;
   baselineVersion: number | null;
   excerpt: string;
@@ -430,7 +454,10 @@ export function OverviewWorkspace({
           </div>
         </section>
       ) : view === "analytics" ? (
-        <OverviewChart data={chartData} />
+        <div className="space-y-6">
+          <ProjectHealthChart projects={projects} />
+          <OverviewChart data={chartData} />
+        </div>
       ) : (
         <section>
           <div className="mb-4 flex items-center justify-between">
