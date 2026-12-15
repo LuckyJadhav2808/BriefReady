@@ -27,7 +27,7 @@ import { sectionsFromAnalysis } from "@/lib/brief";
 
 export const DEMO_EMAIL = "demo@briefready.app";
 export const DEMO_PASSWORD = "Demo@BriefReady2026";
-export const DEMO_NAME = "Alex Rivera (Demo)";
+export const DEMO_NAME = "Aarav Sharma (Demo)";
 
 const DEMO_SOURCE = `Hi — we've got a storefront we need to get live soon. It should feel modern and really intuitive on mobile. Can you add a checkout with card payments? Also make it fast — nothing worse than a slow shop. We'd want it live by end of month probably.
 
@@ -65,6 +65,12 @@ export async function ensureDemoSeeded(): Promise<{
         name: DEMO_NAME,
         passwordHash: hashPassword(DEMO_PASSWORD),
       })
+      .returning({ id: users.id, email: users.email, name: users.name });
+  } else if (demoUser.name !== DEMO_NAME) {
+    [demoUser] = await db
+      .update(users)
+      .set({ name: DEMO_NAME })
+      .where(eq(users.id, demoUser.id))
       .returning({ id: users.id, email: users.email, name: users.name });
   }
 

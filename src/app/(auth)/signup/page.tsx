@@ -55,7 +55,7 @@ export default function SignUpPage() {
             value={name}
             onChange={(e) => setName(e.target.value)}
             className={inputClass}
-            placeholder="Alex Rivera"
+            placeholder="Aarav Sharma"
             autoComplete="name"
           />
         </Field>
