@@ -909,11 +909,15 @@ function CreateForm({
         <Field label="Title" htmlFor="nr-title">
           <input
             id="nr-title"
+            maxLength={160}
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             className={inputClass}
             placeholder="What must be true"
           />
+          {title.trim().length > 0 && title.trim().length < 2 && (
+            <p className="mt-1 text-xs text-amber">Title must be at least 2 characters.</p>
+          )}
         </Field>
         <Field label="Classification" htmlFor="nr-class">
           <select
@@ -963,6 +967,7 @@ function CreateForm({
           <textarea
             id="nr-desc"
             rows={2}
+            maxLength={600}
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             className={textareaClass}
@@ -982,6 +987,7 @@ function CreateForm({
             <textarea
               id="nr-span"
               rows={2}
+              maxLength={4000}
               value={span}
               onChange={(e) => setSpan(e.target.value)}
               className={`${textareaClass} font-mono text-xs`}

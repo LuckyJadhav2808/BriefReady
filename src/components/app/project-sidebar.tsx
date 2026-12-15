@@ -31,6 +31,7 @@ export type ProjectNavIcon =
 export interface ProjectNavItem {
   href: string;
   label: string;
+  step?: string;
   icon: ProjectNavIcon;
   badge?: string | number;
   tone?: "amber" | "teal" | "neutral";
@@ -121,6 +122,15 @@ export function ProjectShell({
                         <Icon className="h-4 w-4 shrink-0" />
                         {!collapsed && (
                           <>
+                            {item.step && (
+                              <span
+                                className={`mono text-[0.625rem] font-semibold ${
+                                  active ? "text-bg/70" : "text-ink-4"
+                                }`}
+                              >
+                                {item.step}
+                              </span>
+                            )}
                             <span className="min-w-0 flex-1 truncate">
                               {item.label}
                             </span>

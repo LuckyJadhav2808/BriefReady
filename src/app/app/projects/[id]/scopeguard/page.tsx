@@ -358,11 +358,17 @@ export default function ScopeGuardPage() {
             </div>
             <textarea
               rows={4}
+              maxLength={40000}
               value={content}
               onChange={(e) => setContent(e.target.value)}
               placeholder="Paste the latest email, Slack thread, or change request from the client…"
               className={`${textareaClass} mt-3 font-mono text-sm`}
             />
+            {content.trim().length > 0 && content.trim().length < 20 && (
+              <p className="mt-1.5 text-xs text-amber">
+                Paste at least 20 characters to compare against the baseline.
+              </p>
+            )}
             <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
               <span className="mono text-[0.6875rem] text-ink-4">
                 comparing against Baseline v{baseline.version} ·{" "}

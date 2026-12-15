@@ -291,7 +291,9 @@ export default function DossierPage() {
           </Button>
           <Link href={nextStep.href}>
             <Button>
-              {readinessDone === readiness.length ? "Open ScopeGuard" : "Next step"}
+              {readinessDone === readiness.length
+                ? "Open Scope Check"
+                : `Next: ${nextStep.label}`}
               <ArrowRight className="h-3.5 w-3.5" />
             </Button>
           </Link>

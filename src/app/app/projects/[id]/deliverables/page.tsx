@@ -943,6 +943,7 @@ function DeliverableEditor({
               />
               <textarea
                 rows={1}
+                maxLength={300}
                 value={c.text}
                 placeholder="Testable acceptance condition…"
                 onChange={(e) =>
@@ -1010,6 +1011,7 @@ function DeliverableEditor({
         <textarea
           id="dd-n"
           rows={2}
+          maxLength={2000}
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
           className={textareaClass}
@@ -1083,6 +1085,7 @@ function CreateDeliverable({
         <Field label="Title" htmlFor="nd-t">
           <input
             id="nd-t"
+            maxLength={160}
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             className={inputClass}
@@ -1126,6 +1129,7 @@ function CreateDeliverable({
           <textarea
             id="nd-d"
             rows={2}
+            maxLength={1000}
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             className={textareaClass}

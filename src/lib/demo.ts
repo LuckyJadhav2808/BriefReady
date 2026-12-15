@@ -17,6 +17,7 @@ import {
   baselineVersions,
   scopeRequests,
   scopeItems,
+  clientChecklistItems,
   activityLogs,
 } from "@/db/schema";
 import { hashPassword } from "@/lib/auth";
@@ -25,6 +26,7 @@ import { buildGraph } from "@/lib/graph";
 import { sectionsFromAnalysis } from "@/lib/brief";
 
 export const DEMO_EMAIL = "demo@briefready.app";
+export const DEMO_PASSWORD = "Demo@BriefReady2026";
 export const DEMO_NAME = "Alex Rivera (Demo)";
 
 const DEMO_SOURCE = `Hi — we've got a storefront we need to get live soon. It should feel modern and really intuitive on mobile. Can you add a checkout with card payments? Also make it fast — nothing worse than a slow shop. We'd want it live by end of month probably.
@@ -56,13 +58,12 @@ export async function ensureDemoSeeded(): Promise<{
     .limit(1);
 
   if (!demoUser) {
-    const randomPw = randomBytes(24).toString("hex");
     [demoUser] = await db
       .insert(users)
       .values({
         email: DEMO_EMAIL,
         name: DEMO_NAME,
-        passwordHash: hashPassword(randomPw),
+        passwordHash: hashPassword(DEMO_PASSWORD),
       })
       .returning({ id: users.id, email: users.email, name: users.name });
   }
@@ -85,6 +86,8 @@ export async function ensureDemoSeeded(): Promise<{
         name: "Acme Storefront Rebuild",
         client: "Acme Co.",
         status: "approved",
+        shareToken: randomBytes(24).toString("base64url"),
+        shareEnabled: true,
       })
       .returning();
 
@@ -418,6 +421,35 @@ export async function ensureDemoSeeded(): Promise<{
         evidence: "No baseline requirement shares enough language with this statement.",
         confidence: "low",
         state: "clarify",
+        position: 2,
+      },
+    ]);
+
+    await tx.insert(clientChecklistItems).values([
+      {
+        projectId: project.id,
+        label: "Brand guidelines & Figma design files",
+        description: "Logo SVGs, typography, and approved storefront mockups.",
+        category: "asset",
+        status: "submitted",
+        clientValue: "https://figma.com/file/acme-storefront-v1",
+        submittedAt: new Date(),
+        position: 0,
+      },
+      {
+        projectId: project.id,
+        label: "Stripe / card payment merchant credentials",
+        description: "Test & live publishable keys for checkout integration.",
+        category: "access",
+        status: "pending",
+        position: 1,
+      },
+      {
+        projectId: project.id,
+        label: "Final product catalog copy & pricing",
+        description: "Approved product descriptions and SKU list.",
+        category: "content",
+        status: "pending",
         position: 2,
       },
     ]);

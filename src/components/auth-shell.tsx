@@ -89,7 +89,19 @@ export function DemoLoginButton({
   };
 
   return (
-    <div className="border-t border-rule pt-5">
+    <div className="space-y-3 border-t border-rule pt-5">
+      <div className="rounded-xl border border-rule bg-surface-2/60 p-3 text-xs">
+        <div className="font-semibold text-ink">Judge / Demo Credentials</div>
+        <div className="mt-1.5 grid gap-1 font-mono text-[0.72rem] text-ink-2">
+          <div>
+            Email: <span className="select-all font-semibold text-ink">demo@briefready.app</span>
+          </div>
+          <div>
+            Password:{" "}
+            <span className="select-all font-semibold text-ink">Demo@BriefReady2026</span>
+          </div>
+        </div>
+      </div>
       <Button
         type="button"
         variant="outline"
@@ -97,11 +109,11 @@ export function DemoLoginButton({
         onClick={() => void handleDemo()}
         className="w-full"
       >
-        {busy ? "Preparing demo…" : "Continue with Demo Account"}
+        {busy ? "Preparing demo…" : "One-Click Demo Workspace"}
       </Button>
-      <p className="mt-2 text-center text-xs text-ink-4">
-        Instant access with a pre-seeded project, Evidence Ledger, approved
-        Baseline v1, and ScopeGuard comparison.
+      <p className="text-center text-xs text-ink-4">
+        Pre-seeded with Evidence Ledger, Dependency Graph, Client Portal, Baseline v1, and
+        ScopeGuard.
       </p>
     </div>
   );

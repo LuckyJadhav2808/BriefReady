@@ -117,6 +117,7 @@ export default function NewProjectPage() {
           <Field label="Project name" htmlFor="name" error={errors.name?.message ?? error}>
             <input
               id="name"
+              maxLength={160}
               {...register("name")}
               className="w-full rounded-xl border border-rule bg-surface-2 px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-4 focus:border-teal focus:bg-surface focus:outline-none"
               placeholder="Acme storefront rebuild"
@@ -125,6 +126,7 @@ export default function NewProjectPage() {
           <Field label="Client (optional)" htmlFor="client" error={errors.client?.message}>
             <input
               id="client"
+              maxLength={160}
               {...register("client")}
               className="w-full rounded-xl border border-rule bg-surface-2 px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-4 focus:border-teal focus:bg-surface focus:outline-none"
               placeholder="Acme Co."
@@ -175,6 +177,7 @@ export default function NewProjectPage() {
             <textarea
               id="request"
               rows={11}
+              maxLength={60000}
               {...register("request")}
               className={`${textareaClass} rounded-xl font-mono text-sm leading-relaxed`}
               placeholder={
