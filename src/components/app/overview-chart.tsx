@@ -5,6 +5,7 @@ import { BarChart3 } from "lucide-react";
 import {
   Bar,
   BarChart,
+  CartesianGrid,
   Cell,
   Legend,
   ResponsiveContainer,
@@ -47,7 +48,7 @@ export function ProjectHealthChart({
   const chartHeight = Math.max(180, rows.length * 46 + 48);
 
   return (
-    <div className="mt-6 rounded-2xl border border-rule bg-surface p-5">
+    <div className="flex h-full flex-col justify-between rounded-2xl border border-rule bg-surface p-5 shadow-[var(--shadow-sm)]">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <div>
           <div className="label text-ink-4">Project Health Comparison</div>
@@ -64,6 +65,7 @@ export function ProjectHealthChart({
             layout="vertical"
             margin={{ top: 4, right: 16, left: 8, bottom: 4 }}
           >
+            <CartesianGrid horizontal={false} strokeDasharray="3 3" stroke="var(--rule)" />
             <XAxis
               type="number"
               allowDecimals={false}
@@ -166,7 +168,7 @@ export function OverviewChart({ data }: { data: OverviewChartDatum[] }) {
   if (total === 0) return null;
 
   return (
-    <div className="mt-8 rounded-2xl border border-rule bg-surface p-5">
+    <div className="flex h-full flex-col justify-between rounded-2xl border border-rule bg-surface p-5 shadow-[var(--shadow-sm)]">
       <div className="mb-4 flex items-center justify-between">
         <div>
           <div className="label text-ink-4">Scope &amp; Readiness Distribution</div>
@@ -176,9 +178,10 @@ export function OverviewChart({ data }: { data: OverviewChartDatum[] }) {
         </div>
         <span className="mono text-xs text-ink-4">{total} total items</span>
       </div>
-      <div className="h-52 w-full">
+      <div className="h-56 w-full">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={data} margin={{ top: 8, right: 12, left: -18, bottom: 0 }}>
+            <CartesianGrid vertical={false} strokeDasharray="3 3" stroke="var(--rule)" />
             <XAxis
               dataKey="name"
               tickLine={false}

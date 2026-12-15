@@ -264,57 +264,138 @@ export function OverviewWorkspace({
         )}
       </div>
 
-      {/* Clarity-style 3 Soft-Tinted KPI Cards */}
+      {/* Clarity-style 3 Soft-Tinted KPI Cards with micro-visuals */}
       <section className="grid gap-4 md:grid-cols-3">
         <div className="rounded-2xl border border-lavender/30 bg-lavender-soft p-5">
-          <div className="flex items-center gap-2.5">
-            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-ink text-bg">
-              <FolderKanban className="h-4 w-4" />
+          <div className="flex items-center justify-between gap-2.5">
+            <div className="flex items-center gap-2.5">
+              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-ink text-bg">
+                <FolderKanban className="h-4 w-4" />
+              </span>
+              <span className="text-sm font-semibold text-ink">Total Deliverables</span>
+            </div>
+            <span className="mono text-[0.6875rem] text-ink-3">
+              {stats.projects} project{stats.projects === 1 ? "" : "s"}
             </span>
-            <span className="text-sm font-semibold text-ink">Total Deliverables</span>
           </div>
           <div className="mt-4 flex items-baseline gap-2.5">
             <span className="font-display text-3xl font-semibold leading-none text-ink">
               {totalDeliverables}
             </span>
             <span className="text-xs font-medium text-ink-3">
-              across {stats.projects} project{stats.projects === 1 ? "" : "s"}
+              {items.filter((d) => d.status === "in_progress").length} in progress ·{" "}
+              {items.filter((d) => d.status === "needs_clarification").length} clarify
             </span>
+          </div>
+          <div className="mt-3 flex h-1.5 w-full overflow-hidden rounded-full bg-bg/75">
+            {totalDeliverables > 0 && (
+              <>
+                <div
+                  style={{
+                    width: `${(completedDeliverables / totalDeliverables) * 100}%`,
+                  }}
+                  className="bg-teal"
+                />
+                <div
+                  style={{
+                    width: `${(items.filter((d) => d.status === "in_progress").length / totalDeliverables) * 100}%`,
+                  }}
+                  className="bg-lavender"
+                />
+                <div
+                  style={{
+                    width: `${(items.filter((d) => d.status === "needs_clarification").length / totalDeliverables) * 100}%`,
+                  }}
+                  className="bg-amber"
+                />
+              </>
+            )}
           </div>
         </div>
 
-        <div className="rounded-2xl border border-amber/30 bg-amber-soft p-5">
-          <div className="flex items-center gap-2.5">
-            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-ink text-bg">
-              <Sparkles className="h-4 w-4" />
-            </span>
-            <span className="text-sm font-semibold text-ink">Scope Clarity</span>
+        <div className="flex items-center justify-between gap-4 rounded-2xl border border-amber/30 bg-amber-soft p-5">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2.5">
+              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-ink text-bg">
+                <Sparkles className="h-4 w-4" />
+              </span>
+              <span className="text-sm font-semibold text-ink">Scope Clarity</span>
+            </div>
+            <div className="mt-4 flex items-baseline gap-2.5">
+              <span className="font-display text-3xl font-semibold leading-none text-ink">
+                {clarityPct}%
+              </span>
+              <span className="text-xs font-medium text-ink-3">
+                {stats.confirmed}/{totalReqs} confirmed
+              </span>
+            </div>
+            <div className="mt-1.5 text-[0.6875rem] text-ink-3">
+              {stats.open} open clarification question{stats.open === 1 ? "" : "s"}
+            </div>
           </div>
-          <div className="mt-4 flex items-baseline gap-2.5">
-            <span className="font-display text-3xl font-semibold leading-none text-ink">
-              {clarityPct}%
-            </span>
-            <span className="text-xs font-medium text-ink-3">
-              {stats.confirmed}/{totalReqs} confirmed · {stats.open} open Qs
-            </span>
-          </div>
+          <svg viewBox="0 0 60 60" className="h-14 w-14 shrink-0 -rotate-90" aria-hidden>
+            <circle cx="30" cy="30" r="22" fill="none" stroke="var(--bg)" strokeWidth="7" />
+            {totalReqs > 0 && (
+              <>
+                <circle
+                  cx="30"
+                  cy="30"
+                  r="22"
+                  fill="none"
+                  stroke="var(--teal)"
+                  strokeWidth="7"
+                  strokeDasharray={`${(stats.confirmed / totalReqs) * 138.2} 138.2`}
+                />
+                <circle
+                  cx="30"
+                  cy="30"
+                  r="22"
+                  fill="none"
+                  stroke="var(--amber)"
+                  strokeWidth="7"
+                  strokeDasharray={`${(stats.unclear / totalReqs) * 138.2} 138.2`}
+                  strokeDashoffset={-((stats.confirmed / totalReqs) * 138.2)}
+                />
+                <circle
+                  cx="30"
+                  cy="30"
+                  r="22"
+                  fill="none"
+                  stroke="var(--coral)"
+                  strokeWidth="7"
+                  strokeDasharray={`${(stats.missing / totalReqs) * 138.2} 138.2`}
+                  strokeDashoffset={-(((stats.confirmed + stats.unclear) / totalReqs) * 138.2)}
+                />
+              </>
+            )}
+          </svg>
         </div>
 
         <div className="rounded-2xl border border-teal/30 bg-teal-soft p-5">
-          <div className="flex items-center gap-2.5">
-            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-ink text-bg">
-              <CheckCircle2 className="h-4 w-4" />
+          <div className="flex items-center justify-between gap-2.5">
+            <div className="flex items-center gap-2.5">
+              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-ink text-bg">
+                <CheckCircle2 className="h-4 w-4" />
+              </span>
+              <span className="text-sm font-semibold text-ink">Completion &amp; Baselines</span>
+            </div>
+            <span className="mono rounded-full bg-bg/80 px-2 py-0.5 text-[0.625rem] font-semibold text-teal">
+              {stats.baselines} locked
             </span>
-            <span className="text-sm font-semibold text-ink">Completion &amp; Baselines</span>
           </div>
           <div className="mt-4 flex items-baseline gap-2.5">
             <span className="font-display text-3xl font-semibold leading-none text-ink">
               {completionPct}%
             </span>
             <span className="text-xs font-medium text-ink-3">
-              {completedDeliverables} done · {stats.baselines} baseline
-              {stats.baselines === 1 ? "" : "s"} locked
+              {completedDeliverables} of {totalDeliverables} done
             </span>
+          </div>
+          <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-bg/75">
+            <div
+              className="h-full rounded-full bg-teal transition-all"
+              style={{ width: `${completionPct}%` }}
+            />
           </div>
         </div>
       </section>
@@ -460,7 +541,7 @@ export function OverviewWorkspace({
         </section>
       ) : view === "analytics" ? (
         chartData.some((d) => d.count > 0) ? (
-          <div className="space-y-6">
+          <div className="grid gap-6 lg:grid-cols-[1.35fr_1fr] lg:items-stretch">
             <ProjectHealthChart projects={projects} />
             <OverviewChart data={chartData} />
           </div>

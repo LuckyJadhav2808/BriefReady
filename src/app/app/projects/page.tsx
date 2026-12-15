@@ -372,9 +372,9 @@ function ProjectsContent() {
         })}
       </div>
 
-      {/* Search + Status Filter Chips + Sort */}
+      {/* Search + Sort (status filtering lives in the 4 KPI cards above) */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rule bg-surface p-2.5">
-        <div className="relative flex min-w-[220px] flex-1 items-center">
+        <div className="relative flex min-w-[200px] flex-1 items-center">
           <Search className="pointer-events-none absolute left-3 h-4 w-4 text-ink-4" />
           <input
             id="search"
@@ -387,33 +387,7 @@ function ProjectsContent() {
           />
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 pr-1">
-          <div className="flex flex-wrap gap-1">
-            {(
-              [
-                ["all", "All"],
-                ["approved", "Approved"],
-                ["in_review", "In review"],
-                ["draft", "Draft"],
-              ] as [StatusFilter, string][]
-            ).map(([val, label]) => (
-              <button
-                key={val}
-                type="button"
-                onClick={() => void setStatus(val)}
-                className={`rounded-lg px-2.5 py-1.5 text-[0.6875rem] font-semibold uppercase tracking-wider transition-colors ${
-                  status === val
-                    ? "bg-ink text-bg"
-                    : "text-ink-3 hover:bg-surface-2 hover:text-ink"
-                }`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-
-          <span className="hidden h-4 w-px bg-rule sm:inline-block" />
-
+        <div className="flex items-center gap-2 pr-1">
           <select
             aria-label="Sort projects"
             value={sortBy}
@@ -489,23 +463,14 @@ function ProjectsContent() {
                   <div>
                     <div className="flex items-start justify-between gap-2">
                       <Badge tone={badge.tone}>{badge.label}</Badge>
-                      <div className="flex items-center gap-1">
-                        <ProjectActionsMenu
-                          project={p}
-                          busy={busy}
-                          onOpen={() => router.push(`/app/projects/${p.id}`)}
-                          onEdit={() => openEdit(p)}
-                          onStatus={(s) => void quickStatus(p, s)}
-                          onDelete={() => setDeleting(p)}
-                        />
-                        <Link
-                          href={`/app/projects/${p.id}`}
-                          aria-label={`Open ${p.name}`}
-                          className="flex h-7 w-7 items-center justify-center rounded-full border border-rule text-ink-3 transition-colors hover:border-teal hover:bg-teal hover:text-bg"
-                        >
-                          <ArrowUpRight className="h-3.5 w-3.5" />
-                        </Link>
-                      </div>
+                      <ProjectActionsMenu
+                        project={p}
+                        busy={busy}
+                        onOpen={() => router.push(`/app/projects/${p.id}`)}
+                        onEdit={() => openEdit(p)}
+                        onStatus={(s) => void quickStatus(p, s)}
+                        onDelete={() => setDeleting(p)}
+                      />
                     </div>
 
                     <Link href={`/app/projects/${p.id}`} className="mt-4 block">
