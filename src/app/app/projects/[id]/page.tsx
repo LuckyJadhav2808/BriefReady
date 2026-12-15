@@ -7,18 +7,12 @@ import {
   Activity,
   ArrowRight,
   Check,
-  CheckCircle2,
   ClipboardList,
   Copy,
-  FileCheck2,
-  FolderKanban,
   HelpCircle,
-  ListChecks,
-  MessageSquareMore,
   Plus,
   Printer,
   Settings2,
-  ShieldCheck,
   Sparkles,
   Trash2,
 } from "lucide-react";
@@ -166,8 +160,7 @@ export default function DossierPage() {
   const missingCount = byClass("missing").length;
   const openQuestions = questions.filter((q) => q.status === "open");
   const answeredQuestions = questions.filter((q) => q.status === "answered");
-  const { done: delDone, total: delTotal, percent: delPercent } =
-    deliverableProgress(deliverables);
+  const { done: delDone, total: delTotal } = deliverableProgress(deliverables);
 
   const readiness = [
     {
@@ -202,7 +195,6 @@ export default function DossierPage() {
     },
   ];
   const readinessDone = readiness.filter((r) => r.done).length;
-  const readinessPct = Math.round((readinessDone / readiness.length) * 100);
   const nextStep = readiness.find((r) => !r.done) ?? readiness[readiness.length - 1];
 
   const reanalyze = async () => {
@@ -230,242 +222,116 @@ export default function DossierPage() {
     setEditingMeta(true);
   };
 
-  const totalReqs = requirements.length || 1;
-  const pctConfirmed = (confirmedCount / totalReqs) * 100;
-  const pctUnclear = (unclearCount / totalReqs) * 100;
-  const pctMissing = (missingCount / totalReqs) * 100;
-
   return (
     <div className="space-y-6">
       {node}
 
-      {/* 1. Compact Overview Action Toolbar (project name & status live in sticky ProjectLayout bar above) */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rule bg-surface px-4 py-3 shadow-[var(--shadow-sm)]">
-        <div className="flex flex-wrap items-center gap-2.5">
-          <span className="label text-ink-4">Overview</span>
-          <span className="text-xs font-medium text-ink-2">
-            {readinessDone} of {readiness.length} milestones complete
-          </span>
-          <InfoTooltip label="Review scope clarity, inspect the original client request, track client homework, or run AI extraction.">
-            <button
-              type="button"
-              aria-label="About project overview"
-              className="inline-flex h-5 w-5 items-center justify-center rounded-full text-ink-4 hover:bg-surface-2 hover:text-ink"
-            >
-              <HelpCircle className="h-3.5 w-3.5" />
-            </button>
-          </InfoTooltip>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2 no-print">
-          <Button variant="outline" onClick={() => void reanalyze()} disabled={busy || sources.length === 0}>
-            <Sparkles className="h-3.5 w-3.5" />
-            {busy ? "Analyzing…" : "Run AI analysis"}
-          </Button>
-          <Button variant="outline" onClick={() => window.print()}>
-            <Printer className="h-3.5 w-3.5" />
-            Print
-          </Button>
-          <Button variant="outline" onClick={openSettings}>
-            <Settings2 className="h-3.5 w-3.5" />
-            Settings
-          </Button>
-          <Link href={nextStep.href}>
-            <Button>
-              {readinessDone === readiness.length
-                ? "Open Scope Check"
-                : `Next: ${nextStep.label}`}
-              <ArrowRight className="h-3.5 w-3.5" />
-            </Button>
-          </Link>
-        </div>
-      </div>
-
-      {/* 2. 4-Card KPI Strip */}
-      <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Link
-          href={`/app/projects/${id}/evidence`}
-          className="group flex flex-col justify-between rounded-2xl border border-teal/30 bg-teal-soft/45 p-4 transition-all hover:border-teal hover:shadow-[var(--shadow-sm)]"
-        >
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-semibold uppercase tracking-wider text-ink-3">
-              Requirements
-            </span>
-            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-teal-soft text-teal">
-              <FileCheck2 className="h-3.5 w-3.5" />
-            </span>
-          </div>
-          <div className="mt-3">
-            <div className="font-display text-2xl font-semibold text-ink">
-              {requirements.length}
-            </div>
-            <div className="mt-2 flex h-1.5 w-full overflow-hidden rounded-full bg-bg/80">
-              {requirements.length > 0 && (
-                <>
-                  <div style={{ width: `${pctConfirmed}%` }} className="bg-teal" />
-                  <div style={{ width: `${pctUnclear}%` }} className="bg-amber" />
-                  <div style={{ width: `${pctMissing}%` }} className="bg-coral" />
-                </>
-              )}
-            </div>
-            <div className="mt-2 text-[0.6875rem] text-ink-3">
-              {confirmedCount} confirmed · {unclearCount} unclear · {missingCount} missing
-            </div>
-          </div>
-        </Link>
-
-        <Link
-          href={`/app/projects/${id}/questions`}
-          className="group flex flex-col justify-between rounded-2xl border border-amber/30 bg-amber-soft/45 p-4 transition-all hover:border-amber hover:shadow-[var(--shadow-sm)]"
-        >
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-semibold uppercase tracking-wider text-ink-3">
-              Open Questions
-            </span>
-            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-amber-soft text-amber">
-              <MessageSquareMore className="h-3.5 w-3.5" />
-            </span>
-          </div>
-          <div className="mt-3">
-            <div className="font-display text-2xl font-semibold text-ink">
-              {openQuestions.length}
-            </div>
-            <div className="mt-2 text-[0.6875rem] text-ink-3">
-              {answeredQuestions.length} answered · {questions.length} total tracked
-            </div>
-          </div>
-        </Link>
-
-        <Link
-          href={`/app/projects/${id}/deliverables`}
-          className="group flex flex-col justify-between rounded-2xl border border-lavender/30 bg-lavender-soft/45 p-4 transition-all hover:border-lavender hover:shadow-[var(--shadow-sm)]"
-        >
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-semibold uppercase tracking-wider text-ink-3">
-              Deliverables
-            </span>
-            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-lavender-soft text-lavender">
-              <FolderKanban className="h-3.5 w-3.5" />
-            </span>
-          </div>
-          <div className="mt-3">
-            <div className="flex items-baseline justify-between">
-              <span className="font-display text-2xl font-semibold text-ink">
-                {delDone} / {delTotal}
-              </span>
-              <span className="mono text-xs font-semibold text-ink-3">{delPercent}%</span>
-            </div>
-            <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-bg/80">
-              <div
-                className="h-full rounded-full bg-lavender transition-all"
-                style={{ width: `${delPercent}%` }}
-              />
-            </div>
-            <div className="mt-2 text-[0.6875rem] text-ink-3">Open Kanban board →</div>
-          </div>
-        </Link>
-
-        <Link
-          href={
-            baselines.length
-              ? `/app/projects/${id}/scopeguard`
-              : `/app/projects/${id}/baseline`
-          }
-          className="group flex flex-col justify-between rounded-2xl border border-rule bg-surface p-4 transition-all hover:border-ink-4 hover:shadow-[var(--shadow-sm)]"
-        >
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-semibold uppercase tracking-wider text-ink-3">
-              Baseline &amp; Guard
-            </span>
-            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-surface-2 text-ink-2">
-              <ShieldCheck className="h-3.5 w-3.5" />
-            </span>
-          </div>
-          <div className="mt-3">
-            <div className="font-display text-2xl font-semibold text-ink">
-              {baselines.length ? `v${baselines[0].version}` : "Draft"}
-            </div>
-            <div className="mt-2 text-[0.6875rem] text-ink-3">
-              {baselines.length
-                ? `Locked ${new Date(baselines[0].approvedAt).toISOString().slice(0, 10)}`
-                : "Approve baseline to unlock ScopeGuard →"}
-            </div>
-          </div>
-        </Link>
-      </section>
-
-      {/* 3. Main 2-Column Command Center */}
-      <div className="grid gap-6 lg:grid-cols-[1.35fr_1fr]">
-        {/* Left: Workflow Readiness + Original Client Request */}
-        <div className="min-w-0 space-y-6">
-          {/* Workflow Readiness Checklist */}
-          <section className="rounded-2xl border border-rule bg-surface p-6 shadow-[var(--shadow-sm)]">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-rule pb-3">
-              <div className="flex items-center gap-2">
-                <ListChecks className="h-4 w-4 text-teal" />
-                <div>
-                  <div className="label text-ink-4">Workflow readiness</div>
-                  <p className="mt-0.5 text-xs text-ink-3">
-                    {readinessDone} of {readiness.length} milestones complete
-                  </p>
-                </div>
-              </div>
+      {/* 1. Unified Top Command Card: Scope Clarity + Actions + 5-Node Milestone Track */}
+      <section className="rounded-2xl border border-rule bg-surface p-5 shadow-[var(--shadow-sm)]">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="min-w-0 flex-1">
+            <div className="mb-3 flex flex-wrap items-center gap-2">
+              <span className="label text-ink-4">Scope health</span>
               <Badge tone={readinessDone === readiness.length ? "teal" : "amber"}>
-                {readinessPct}% ready
+                {readinessDone}/{readiness.length} milestones
               </Badge>
+              {delTotal > 0 && (
+                <Badge tone="lavender">
+                  {delDone}/{delTotal} deliverables
+                </Badge>
+              )}
+              <InfoTooltip label="Inspect the immutable client request below, resolve open questions, then lock your baseline.">
+                <button
+                  type="button"
+                  aria-label="About client request overview"
+                  className="inline-flex h-5 w-5 items-center justify-center rounded-full text-ink-4 hover:bg-surface-2 hover:text-ink"
+                >
+                  <HelpCircle className="h-3.5 w-3.5" />
+                </button>
+              </InfoTooltip>
             </div>
+            <ScopeClarityRing
+              confirmed={confirmedCount}
+              unclear={unclearCount}
+              missing={missingCount}
+              onAnalyze={() => void reanalyze()}
+              analyzing={busy}
+            />
+          </div>
 
-            <div className="mt-4">
-              <ScopeClarityRing
-                confirmed={confirmedCount}
-                unclear={unclearCount}
-                missing={missingCount}
-                onAnalyze={() => void reanalyze()}
-                analyzing={busy}
-              />
-            </div>
+          <div className="flex flex-wrap items-center gap-2 no-print">
+            <Button
+              variant="outline"
+              onClick={() => void reanalyze()}
+              disabled={busy || sources.length === 0}
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              {busy ? "Analyzing…" : "Run AI analysis"}
+            </Button>
+            <Button variant="outline" onClick={() => window.print()}>
+              <Printer className="h-3.5 w-3.5" />
+              Print
+            </Button>
+            <Button variant="outline" onClick={openSettings}>
+              <Settings2 className="h-3.5 w-3.5" />
+              Settings
+            </Button>
+            <Link href={nextStep.href}>
+              <Button>
+                {readinessDone === readiness.length
+                  ? "Open Scope Check"
+                  : `Next: ${nextStep.label}`}
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Button>
+            </Link>
+          </div>
+        </div>
 
-            {/* Compact horizontal 5-node milestone track */}
-            <div className="mt-4 grid grid-cols-2 gap-2 border-t border-rule pt-4 sm:grid-cols-5">
-              {readiness.map((step, i) => (
-                <Link
-                  key={step.label}
-                  href={step.href}
-                  title={`${step.label}: ${step.meta}`}
-                  className={`group flex flex-col justify-between rounded-xl border p-2.5 text-left transition-colors ${
-                    step.done
-                      ? "border-teal/30 bg-teal-soft/35 hover:border-teal"
-                      : "border-rule bg-bg hover:border-ink-4"
+        {/* Integrated 5-Node Clickable Milestone Track */}
+        <div className="mt-4 grid grid-cols-2 gap-2 border-t border-rule pt-4 sm:grid-cols-5">
+          {readiness.map((step, i) => (
+            <Link
+              key={step.label}
+              href={step.href}
+              title={`${step.label}: ${step.meta}`}
+              className={`group flex flex-col justify-between rounded-xl border p-2.5 text-left transition-colors ${
+                step.done
+                  ? "border-teal/30 bg-teal-soft/35 hover:border-teal"
+                  : "border-rule bg-bg hover:border-ink-4"
+              }`}
+            >
+              <div className="flex items-center justify-between gap-1">
+                <span
+                  className={`mono flex h-5 w-5 items-center justify-center rounded-full text-[0.625rem] font-bold ${
+                    step.done ? "bg-teal text-bg" : "bg-surface-2 text-ink-4"
                   }`}
                 >
-                  <div className="flex items-center justify-between gap-1">
-                    <span
-                      className={`mono flex h-5 w-5 items-center justify-center rounded-full text-[0.625rem] font-bold ${
-                        step.done
-                          ? "bg-teal text-bg"
-                          : "bg-surface-2 text-ink-4"
-                      }`}
-                    >
-                      {step.done ? <Check className="h-3 w-3" /> : i + 1}
-                    </span>
-                    <span className="text-[0.625rem] text-ink-4 group-hover:text-teal">→</span>
-                  </div>
-                  <div className="mt-2 truncate text-xs font-semibold text-ink">
-                    {["Source", "Requirements", "Questions", "Brief", "Baseline"][i]}
-                  </div>
-                  <div className="mt-0.5 truncate text-[0.625rem] text-ink-3">
-                    {step.meta}
-                  </div>
-                </Link>
-              ))}
-            </div>
-          </section>
+                  {step.done ? <Check className="h-3 w-3" /> : i + 1}
+                </span>
+                <span className="text-[0.625rem] text-ink-4 group-hover:text-teal">→</span>
+              </div>
+              <div className="mt-2 truncate text-xs font-semibold text-ink">
+                {["Source", "Requirements", "Questions", "Brief", "Baseline"][i]}
+              </div>
+              <div className="mt-0.5 truncate text-[0.625rem] text-ink-3">{step.meta}</div>
+            </Link>
+          ))}
+        </div>
+      </section>
 
-          {/* Original Client Request */}
+      {/* 2. Main 2-Column Workspace: Immutable Request Front-and-Center + Homework/History */}
+      <div className="grid gap-6 lg:grid-cols-[1.35fr_1fr] lg:items-start">
+        {/* Left: Original Client Request (Star of the page) */}
+        <div className="min-w-0 space-y-6">
           <section className="rounded-2xl border border-rule bg-surface p-6 shadow-[var(--shadow-sm)]">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-rule pb-3">
               <div>
-                <div className="label text-ink-4">Original client request · immutable</div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="label text-ink-4">Original client request · immutable</span>
+                  {sources[0]?.sourceType === "transcript" && (
+                    <Badge tone="lavender">Call transcript</Badge>
+                  )}
+                </div>
                 <p className="mt-1 text-xs text-ink-3">
                   The verbatim source text every requirement, deliverable, and baseline
                   traces back to.
@@ -513,7 +379,7 @@ export default function DossierPage() {
               </div>
             ) : (
               <>
-                <div className="mt-4 max-h-80 overflow-y-auto rounded-xl border border-rule border-l-4 border-l-teal bg-bg px-5 py-4">
+                <div className="mt-4 max-h-[26rem] overflow-y-auto rounded-xl border border-rule border-l-4 border-l-teal bg-bg px-5 py-4">
                   <div className="label mb-2 text-ink-4">{sources[0].label}</div>
                   <p className="whitespace-pre-wrap font-mono text-[0.85rem] leading-[1.85] text-ink-2">
                     {sources[0].content}
