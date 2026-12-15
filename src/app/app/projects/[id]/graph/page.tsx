@@ -605,16 +605,42 @@ export default function GraphPage() {
                       <rect
                         width={NODE_W}
                         height={NODE_H}
-                        rx={14}
-                        ry={14}
+                        rx={18}
+                        ry={18}
                         fill="var(--surface)"
                         stroke={isSel ? "var(--teal)" : tone.stroke}
-                        strokeWidth={isSel ? 2.5 : 1.25}
+                        strokeWidth={isSel ? 2.5 : 1.35}
                       />
-                      <rect width={6} height={NODE_H} rx={3} fill={tone.stroke} />
+                      <rect
+                        x={0}
+                        y={12}
+                        width={5}
+                        height={NODE_H - 24}
+                        rx={2.5}
+                        fill={tone.stroke}
+                      />
+                      <circle
+                        cx={NODE_W - 18}
+                        cy={18}
+                        r={9}
+                        fill={tone.fill}
+                        stroke={tone.stroke}
+                        strokeWidth={1}
+                      />
                       <text
-                        x={18}
-                        y={24}
+                        x={NODE_W - 18}
+                        y={21.5}
+                        textAnchor="middle"
+                        fontFamily="var(--font-mono)"
+                        fontSize="10"
+                        fontWeight="700"
+                        fill={tone.text}
+                      >
+                        {n.origin === "verified" ? "•" : "!"}
+                      </text>
+                      <text
+                        x={16}
+                        y={23}
                         fontFamily="var(--font-sans)"
                         fontSize="9.5"
                         fontWeight="700"
@@ -625,8 +651,8 @@ export default function GraphPage() {
                       </text>
                       {n.outDegree > 0 && (
                         <text
-                          x={NODE_W - 14}
-                          y={24}
+                          x={NODE_W - 34}
+                          y={23}
                           textAnchor="end"
                           fontFamily="var(--font-mono)"
                           fontSize="9.5"
@@ -636,7 +662,7 @@ export default function GraphPage() {
                           blocks {n.outDegree}
                         </text>
                       )}
-                      <foreignObject x={18} y={32} width={NODE_W - 30} height={50}>
+                      <foreignObject x={16} y={32} width={NODE_W - 30} height={50}>
                         <div
                           style={{
                             fontFamily: "var(--font-sans)",
@@ -658,12 +684,12 @@ export default function GraphPage() {
                 })}
               </svg>
 
-              {/* Bottom-left Floating Canvas Controls */}
-              <div className="no-print absolute bottom-3 left-3 z-10 inline-flex items-center gap-0.5 rounded-xl border border-rule bg-surface/95 p-1 shadow-[var(--shadow-sm)] backdrop-blur-sm">
+              {/* Centered Floating Bottom Canvas Dock */}
+              <div className="no-print absolute bottom-3 left-1/2 z-10 inline-flex -translate-x-1/2 items-center gap-1 rounded-full border border-rule bg-ink/95 px-2.5 py-1.5 text-bg shadow-[var(--shadow-lg)] backdrop-blur-md">
                 <button
                   type="button"
                   onClick={() => setView((v) => ({ ...v, k: Math.min(2.2, v.k * 1.15) }))}
-                  className="rounded-lg p-1.5 text-ink-2 hover:bg-surface-2 hover:text-ink"
+                  className="rounded-full p-1.5 text-bg/80 transition hover:bg-bg/15 hover:text-bg"
                   title="Zoom in"
                   aria-label="Zoom in"
                 >
@@ -672,16 +698,17 @@ export default function GraphPage() {
                 <button
                   type="button"
                   onClick={() => setView((v) => ({ ...v, k: Math.max(0.25, v.k * 0.85) }))}
-                  className="rounded-lg p-1.5 text-ink-2 hover:bg-surface-2 hover:text-ink"
+                  className="rounded-full p-1.5 text-bg/80 transition hover:bg-bg/15 hover:text-bg"
                   title="Zoom out"
                   aria-label="Zoom out"
                 >
                   <ZoomOut className="h-3.5 w-3.5" />
                 </button>
+                <span className="mx-0.5 h-3.5 w-px bg-bg/20" />
                 <button
                   type="button"
                   onClick={fit}
-                  className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[0.6875rem] font-semibold text-ink-2 hover:bg-surface-2 hover:text-ink"
+                  className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[0.6875rem] font-semibold text-bg/90 transition hover:bg-bg/15 hover:text-bg"
                 >
                   <Maximize2 className="h-3 w-3" />
                   <span>Fit</span>
@@ -689,7 +716,7 @@ export default function GraphPage() {
                 <button
                   type="button"
                   onClick={() => setView({ x: 0, y: 0, k: 1 })}
-                  className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[0.6875rem] font-semibold text-ink-3 hover:bg-surface-2 hover:text-ink"
+                  className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[0.6875rem] font-semibold text-bg/75 transition hover:bg-bg/15 hover:text-bg"
                   title="Reset zoom"
                 >
                   <RotateCcw className="h-3 w-3" />

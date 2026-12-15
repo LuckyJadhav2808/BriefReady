@@ -867,12 +867,16 @@ function QuestionCard({
 
   return (
     <li
-      className={`rounded-2xl border bg-surface p-5 shadow-[var(--shadow-sm)] transition-colors ${
+      className={`rounded-2xl border p-5 shadow-[var(--shadow-sm)] transition-colors ${
         q.status === "dismissed"
-          ? "border-rule/70 opacity-65"
+          ? "border-rule/70 bg-surface opacity-65"
           : q.status === "answered"
-            ? "border-teal/35"
-            : "border-rule"
+            ? "border-teal/35 bg-teal-soft/20"
+            : q.priority === "critical"
+              ? "border-coral/35 bg-coral-soft/20"
+              : q.priority === "high"
+                ? "border-amber/30 bg-amber-soft/20"
+                : "border-rule bg-surface"
       }`}
     >
       <div className="flex flex-wrap items-start justify-between gap-4">
