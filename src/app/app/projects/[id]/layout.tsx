@@ -6,7 +6,6 @@ import { getCurrentUser } from "@/lib/auth";
 import { isUuid } from "@/lib/api";
 import { loadProjectBundle } from "@/lib/project-loader";
 import { NavList } from "@/components/nav";
-import { NextStepBanner } from "@/components/app/next-step-banner";
 import {
   ProjectShell,
   type ProjectNavGroup,
@@ -44,26 +43,23 @@ export default async function ProjectLayout({
 
   const groups: ProjectNavGroup[] = [
     {
-      title: "1. Understand Scope",
+      title: "Scope & Clarity",
       items: [
-        { href: `/app/projects/${id}`, label: "Client Request", step: "01", icon: "request" },
+        { href: `/app/projects/${id}`, label: "Client Request", icon: "request" },
         {
           href: `/app/projects/${id}/evidence`,
           label: "Requirements",
-          step: "02",
           icon: "requirements",
           badge: reqCount > 0 ? reqCount : undefined,
         },
         {
           href: `/app/projects/${id}/graph`,
           label: "Dependencies",
-          step: "03",
           icon: "dependencies",
         },
         {
           href: `/app/projects/${id}/questions`,
           label: "Open Questions",
-          step: "04",
           icon: "questions",
           badge: openQCount > 0 ? openQCount : undefined,
           tone: "amber",
@@ -71,25 +67,23 @@ export default async function ProjectLayout({
       ],
     },
     {
-      title: "2. Plan & Build",
+      title: "Plan & Build",
       items: [
-        { href: `/app/projects/${id}/brief`, label: "Project Brief", step: "05", icon: "brief" },
+        { href: `/app/projects/${id}/brief`, label: "Project Brief", icon: "brief" },
         {
           href: `/app/projects/${id}/deliverables`,
           label: "Tasks & Kanban",
-          step: "06",
           icon: "kanban",
           badge: delCount > 0 ? delCount : undefined,
         },
       ],
     },
     {
-      title: "3. Lock & Protect",
+      title: "Lock & Protect",
       items: [
         {
           href: `/app/projects/${id}/baseline`,
           label: "Approved Baseline",
-          step: "07",
           icon: "baseline",
           badge: latest ? `v${latest}` : undefined,
           tone: "teal",
@@ -97,7 +91,6 @@ export default async function ProjectLayout({
         {
           href: `/app/projects/${id}/scopeguard`,
           label: "Scope Check",
-          step: "08",
           icon: "scopecheck",
           badge: scopeCount > 0 ? scopeCount : undefined,
         },
@@ -178,8 +171,7 @@ export default async function ProjectLayout({
         </div>
       </div>
 
-      <NextStepBanner projectId={id} />
-      <div className="mt-5 min-w-0">{children}</div>
+      <div className="mt-2 min-w-0">{children}</div>
     </ProjectShell>
     </HydrationBoundary>
   );
