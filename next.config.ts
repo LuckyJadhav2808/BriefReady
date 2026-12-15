@@ -7,7 +7,7 @@ const withBundleAnalyzer = createBundleAnalyzer({
 
 const nextConfig: NextConfig = {
   experimental: {
-    optimizePackageImports: ["lucide-react", "radix-ui", "motion"],
+    optimizePackageImports: ["lucide-react", "radix-ui", "motion", "recharts", "diff"],
   },
   async headers() {
     return [

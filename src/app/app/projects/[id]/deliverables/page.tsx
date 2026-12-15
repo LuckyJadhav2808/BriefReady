@@ -622,14 +622,20 @@ export default function DeliverablesPage() {
                               </Link>
                             )}
 
-                            <div
-                              className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-surface-2"
-                              title={`${pct}% criteria complete`}
-                            >
+                            <div className="mt-3.5 space-y-1.5">
+                              <div className="flex items-center justify-between text-[0.6875rem]">
+                                <span className="font-medium text-ink-3">Criteria met</span>
+                                <span className="mono font-semibold text-ink">{pct}%</span>
+                              </div>
                               <div
-                                className="h-full rounded-full bg-teal transition-all"
-                                style={{ width: `${pct}%` }}
-                              />
+                                className="h-2 w-full overflow-hidden rounded-full bg-surface-2"
+                                title={`${pct}% criteria complete (${met} of ${crit.length} verified)`}
+                              >
+                                <div
+                                  className="h-full rounded-full bg-teal transition-all"
+                                  style={{ width: `${pct}%` }}
+                                />
+                              </div>
                             </div>
 
                             <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-rule pt-2.5 no-print">

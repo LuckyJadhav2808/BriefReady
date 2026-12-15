@@ -53,7 +53,8 @@ export default function DossierPage() {
   const [newHwLabel, setNewHwLabel] = useState("");
   const [newHwCategory, setNewHwCategory] = useState<"asset" | "access" | "content" | "decision">("asset");
   const [hwBusy, setHwBusy] = useState(false);
-  const [historyTab, setHistoryTab] = useState<"activity" | "runs">("activity");
+  const [rightTab, setRightTab] = useState<"homework" | "activity" | "runs">("homework");
+  const [activeSourceIdx, setActiveSourceIdx] = useState(0);
 
   if (loading) {
     return (
@@ -222,203 +223,285 @@ export default function DossierPage() {
     setEditingMeta(true);
   };
 
+  const activeSource = sources[activeSourceIdx] ?? sources[0];
+  const needsInitialAnalysis = requirements.length === 0 && sources.length > 0;
+  const wordCount = activeSource
+    ? activeSource.content.trim().split(/\s+/).filter(Boolean).length
+    : 0;
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {node}
 
-      {/* 1. Unified Top Command Card: Scope Clarity + Actions + 5-Node Milestone Track */}
-      <section className="rounded-2xl border border-rule bg-surface p-5 shadow-[var(--shadow-sm)]">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="min-w-0 flex-1">
-            <div className="mb-3 flex flex-wrap items-center gap-2">
-              <span className="label text-ink-4">Scope health</span>
-              <Badge tone={readinessDone === readiness.length ? "teal" : "amber"}>
-                {readinessDone}/{readiness.length} milestones
-              </Badge>
-              {delTotal > 0 && (
-                <Badge tone="lavender">
-                  {delDone}/{delTotal} deliverables
-                </Badge>
-              )}
-              <InfoTooltip label="Inspect the immutable client request below, resolve open questions, then lock your baseline.">
-                <button
-                  type="button"
-                  aria-label="About client request overview"
-                  className="inline-flex h-5 w-5 items-center justify-center rounded-full text-ink-4 hover:bg-surface-2 hover:text-ink"
-                >
-                  <HelpCircle className="h-3.5 w-3.5" />
-                </button>
-              </InfoTooltip>
-            </div>
-            <ScopeClarityRing
-              confirmed={confirmedCount}
-              unclear={unclearCount}
-              missing={missingCount}
-              onAnalyze={() => void reanalyze()}
-              analyzing={busy}
-            />
-          </div>
+      {/* 1. Single-Surface Command Header: Inline Scope Clarity + Actions + Connected Milestone Rail */}
+      <section className="rounded-2xl border border-rule bg-surface px-4 py-4 shadow-[var(--shadow-sm)] sm:px-6">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+          <ScopeClarityRing
+            embedded
+            confirmed={confirmedCount}
+            unclear={unclearCount}
+            missing={missingCount}
+            onAnalyze={() => void reanalyze()}
+            analyzing={busy}
+          />
 
-          <div className="flex flex-wrap items-center gap-2 no-print">
+          <div className="flex flex-wrap items-center gap-2 no-print lg:shrink-0">
+            {needsInitialAnalysis ? (
+              <Button onClick={() => void reanalyze()} disabled={busy}>
+                <Sparkles className="h-3.5 w-3.5" />
+                {busy ? "Analyzing…" : "Run AI analysis"}
+              </Button>
+            ) : (
+              <>
+                <Button
+                  variant="outline"
+                  onClick={() => void reanalyze()}
+                  disabled={busy || sources.length === 0}
+                >
+                  <Sparkles className="h-3.5 w-3.5" />
+                  {busy ? "Analyzing…" : "Re-analyze"}
+                </Button>
+                <Link href={nextStep.href}>
+                  <Button>
+                    {readinessDone === readiness.length
+                      ? "Open Scope Check"
+                      : `Next: ${nextStep.label}`}
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </Button>
+                </Link>
+              </>
+            )}
             <Button
               variant="outline"
-              onClick={() => void reanalyze()}
-              disabled={busy || sources.length === 0}
+              onClick={() => window.print()}
+              title="Print overview"
+              aria-label="Print overview"
             >
-              <Sparkles className="h-3.5 w-3.5" />
-              {busy ? "Analyzing…" : "Run AI analysis"}
-            </Button>
-            <Button variant="outline" onClick={() => window.print()}>
               <Printer className="h-3.5 w-3.5" />
-              Print
+              <span className="hidden sm:inline">Print</span>
             </Button>
-            <Button variant="outline" onClick={openSettings}>
+            <Button
+              variant="outline"
+              onClick={openSettings}
+              title="Project settings"
+              aria-label="Project settings"
+            >
               <Settings2 className="h-3.5 w-3.5" />
-              Settings
+              <span className="hidden sm:inline">Settings</span>
             </Button>
-            <Link href={nextStep.href}>
-              <Button>
-                {readinessDone === readiness.length
-                  ? "Open Scope Check"
-                  : `Next: ${nextStep.label}`}
-                <ArrowRight className="h-3.5 w-3.5" />
-              </Button>
-            </Link>
           </div>
         </div>
 
-        {/* Integrated 5-Node Clickable Milestone Track */}
-        <div className="mt-4 grid grid-cols-2 gap-2 border-t border-rule pt-4 sm:grid-cols-5">
-          {readiness.map((step, i) => (
-            <Link
-              key={step.label}
-              href={step.href}
-              title={`${step.label}: ${step.meta}`}
-              className={`group flex flex-col justify-between rounded-xl border p-2.5 text-left transition-colors ${
-                step.done
-                  ? "border-teal/30 bg-teal-soft/35 hover:border-teal"
-                  : "border-rule bg-bg hover:border-ink-4"
-              }`}
-            >
-              <div className="flex items-center justify-between gap-1">
-                <span
-                  className={`mono flex h-5 w-5 items-center justify-center rounded-full text-[0.625rem] font-bold ${
-                    step.done ? "bg-teal text-bg" : "bg-surface-2 text-ink-4"
-                  }`}
-                >
-                  {step.done ? <Check className="h-3 w-3" /> : i + 1}
-                </span>
-                <span className="text-[0.625rem] text-ink-4 group-hover:text-teal">→</span>
-              </div>
-              <div className="mt-2 truncate text-xs font-semibold text-ink">
-                {["Source", "Requirements", "Questions", "Brief", "Baseline"][i]}
-              </div>
-              <div className="mt-0.5 truncate text-[0.625rem] text-ink-3">{step.meta}</div>
-            </Link>
-          ))}
+        {/* Connected 5-Step Readiness Rail + Milestone Summary */}
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-rule pt-3">
+          <nav
+            aria-label="Project readiness steps"
+            className="flex flex-wrap items-center gap-1.5"
+          >
+            {readiness.map((step, i) => {
+              const isNext = !step.done && step.label === nextStep.label;
+              return (
+                <div key={step.label} className="flex items-center gap-1.5">
+                  <Link
+                    href={step.href}
+                    title={`${step.label}: ${step.meta}`}
+                    className={`inline-flex items-center gap-2 rounded-lg border px-2.5 py-1 text-xs transition-colors ${
+                      step.done
+                        ? "border-teal/30 bg-teal-soft/35 text-ink hover:border-teal"
+                        : isNext
+                          ? "border-amber/50 bg-amber-soft/30 font-semibold text-ink hover:border-amber"
+                          : "border-rule bg-bg text-ink-3 hover:border-ink-4 hover:text-ink"
+                    }`}
+                  >
+                    <span
+                      className={`mono flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-[0.625rem] font-bold ${
+                        step.done
+                          ? "bg-teal text-bg"
+                          : isNext
+                            ? "bg-amber text-bg"
+                            : "bg-surface-2 text-ink-4"
+                      }`}
+                    >
+                      {step.done ? <Check className="h-2.5 w-2.5" /> : i + 1}
+                    </span>
+                    <span className="font-medium">
+                      {["Source", "Requirements", "Questions", "Brief", "Baseline"][i]}
+                    </span>
+                    <span className="hidden text-[0.6875rem] text-ink-3 xl:inline">
+                      · {step.meta}
+                    </span>
+                  </Link>
+                  {i < readiness.length - 1 && (
+                    <span className="hidden text-xs text-ink-4 sm:inline" aria-hidden>
+                      ›
+                    </span>
+                  )}
+                </div>
+              );
+            })}
+          </nav>
+
+          <div className="flex items-center gap-2">
+            <Badge tone={readinessDone === readiness.length ? "teal" : "amber"}>
+              {readinessDone}/{readiness.length} milestones
+            </Badge>
+            {delTotal > 0 && (
+              <Badge tone="lavender">
+                {delDone}/{delTotal} deliverables
+              </Badge>
+            )}
+            <InfoTooltip label="Read the immutable client request below, check off kickoff homework, and follow the highlighted next step.">
+              <button
+                type="button"
+                aria-label="About client request page"
+                className="inline-flex h-5 w-5 items-center justify-center rounded-full text-ink-4 hover:bg-surface-2 hover:text-ink"
+              >
+                <HelpCircle className="h-3.5 w-3.5" />
+              </button>
+            </InfoTooltip>
+          </div>
         </div>
       </section>
 
-      {/* 2. Main 2-Column Workspace: Immutable Request Front-and-Center + Homework/History */}
-      <div className="grid gap-6 lg:grid-cols-[1.35fr_1fr] lg:items-start">
-        {/* Left: Original Client Request (Star of the page) */}
-        <div className="min-w-0 space-y-6">
-          <section className="rounded-2xl border border-rule bg-surface p-6 shadow-[var(--shadow-sm)]">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-rule pb-3">
-              <div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="label text-ink-4">Original client request · immutable</span>
-                  {sources[0]?.sourceType === "transcript" && (
-                    <Badge tone="lavender">Call transcript</Badge>
-                  )}
-                </div>
-                <p className="mt-1 text-xs text-ink-3">
-                  The verbatim source text every requirement, deliverable, and baseline
-                  traces back to.
-                </p>
+      {/* 2. Focused 2-Column Workspace: Client Request Front-and-Center + Unified Action/Log Rail */}
+      <div className="grid gap-6 lg:grid-cols-[1.5fr_1fr] lg:items-start">
+        {/* Left (Primary): Original Client Request */}
+        <section className="min-w-0 rounded-2xl border border-rule bg-surface p-5 shadow-[var(--shadow-sm)] sm:p-6">
+          <div className="flex flex-wrap items-start justify-between gap-3 border-b border-rule pb-3.5">
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="label text-ink-4">Original client request · immutable</span>
+                {activeSource?.sourceType === "transcript" && (
+                  <Badge tone="lavender">Call transcript</Badge>
+                )}
               </div>
-              <div className="flex flex-wrap items-center gap-2 no-print">
-                <span className="mono text-[0.625rem] text-ink-4">
-                  {sources[0]?.content.length ?? 0} chars
-                </span>
-                {sources[0] && (
+              <p className="mt-1 text-xs text-ink-3">
+                The verbatim source text every requirement, deliverable, and baseline traces back to.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 no-print">
+              {activeSource && (
+                <>
+                  <span className="mono text-[0.6875rem] text-ink-4">
+                    {wordCount} words · {activeSource.content.length} chars
+                  </span>
                   <button
                     type="button"
                     onClick={async () => {
-                      const copied = await copyText(sources[0].content);
+                      const copied = await copyText(activeSource.content);
                       if (copied) ok("Original request copied.");
                       else fail("Clipboard unavailable.");
                     }}
                     className="inline-flex items-center gap-1 rounded-lg border border-rule bg-surface-2 px-2.5 py-1.5 text-[0.6875rem] font-semibold text-ink-2 transition-colors hover:border-ink hover:text-ink"
                   >
                     <Copy className="h-3 w-3" />
-                    Copy source
+                    Copy
                   </button>
-                )}
-                <Link
-                  href={`/app/projects/${id}/evidence`}
-                  className="rounded-lg border border-rule bg-bg px-3 py-1.5 text-[0.6875rem] font-semibold text-ink-2 transition-colors hover:border-teal hover:text-teal"
+                </>
+              )}
+              <Link
+                href={`/app/projects/${id}/evidence`}
+                className="rounded-lg border border-rule bg-bg px-3 py-1.5 text-[0.6875rem] font-semibold text-ink-2 transition-colors hover:border-teal hover:text-teal"
+              >
+                Inspect requirements →
+              </Link>
+            </div>
+          </div>
+
+          {sources.length > 1 && (
+            <div className="mt-3 flex flex-wrap items-center gap-1.5 no-print">
+              {sources.map((s, idx) => (
+                <button
+                  key={s.id}
+                  type="button"
+                  onClick={() => setActiveSourceIdx(idx)}
+                  className={`rounded-lg border px-2.5 py-1 text-xs font-medium transition ${
+                    idx === activeSourceIdx
+                      ? "border-teal bg-teal-soft/50 text-teal"
+                      : "border-rule bg-bg text-ink-3 hover:border-ink-4 hover:text-ink"
+                  }`}
                 >
-                  Inspect requirements →
-                </Link>
-              </div>
+                  {s.label || `Source ${idx + 1}`}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {!activeSource ? (
+            <div className="mt-6">
+              <EmptyState
+                title="No client request on file"
+                body="This project has no source text yet, so nothing can be evidenced. Add the original request to continue."
+                code="SRC"
+                action={
+                  <Link href="/app/projects/new">
+                    <Button variant="outline">Create a project with a request</Button>
+                  </Link>
+                }
+              />
+            </div>
+          ) : (
+            <div className="mt-4 max-h-[34rem] overflow-y-auto rounded-xl border border-rule border-l-4 border-l-teal bg-bg px-5 py-4">
+              <div className="label mb-2 text-ink-4">{activeSource.label}</div>
+              <p className="whitespace-pre-wrap font-mono text-[0.85rem] leading-[1.85] text-ink-2">
+                {activeSource.content}
+              </p>
+            </div>
+          )}
+        </section>
+
+        {/* Right (Unified Tabbed Rail): Homework (default) | Activity | AI Runs */}
+        <section className="min-w-0 rounded-2xl border border-rule bg-surface p-5 shadow-[var(--shadow-sm)] sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule pb-3">
+            <div className="inline-flex rounded-xl border border-rule bg-surface-2 p-0.5">
+              <button
+                type="button"
+                onClick={() => setRightTab("homework")}
+                className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
+                  rightTab === "homework"
+                    ? "bg-surface text-ink shadow-[var(--shadow-sm)]"
+                    : "text-ink-3 hover:text-ink"
+                }`}
+              >
+                <ClipboardList className="h-3.5 w-3.5 text-amber" />
+                Homework
+                {checklistItems.length > 0 && (
+                  <span className="mono text-[0.625rem] text-ink-3">
+                    {hwReadyCount}/{checklistItems.length}
+                  </span>
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={() => setRightTab("activity")}
+                className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
+                  rightTab === "activity"
+                    ? "bg-surface text-ink shadow-[var(--shadow-sm)]"
+                    : "text-ink-3 hover:text-ink"
+                }`}
+              >
+                <Activity className="h-3.5 w-3.5 text-lavender" />
+                Activity ({activity?.length ?? 0})
+              </button>
+              <button
+                type="button"
+                onClick={() => setRightTab("runs")}
+                className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
+                  rightTab === "runs"
+                    ? "bg-surface text-ink shadow-[var(--shadow-sm)]"
+                    : "text-ink-3 hover:text-ink"
+                }`}
+              >
+                <Sparkles className="h-3.5 w-3.5 text-teal" />
+                AI Runs ({runs.length})
+              </button>
             </div>
 
-            {sources.length === 0 ? (
-              <div className="mt-6">
-                <EmptyState
-                  title="No client request on file"
-                  body="This project has no source text yet, so nothing can be evidenced. Add the original request to continue."
-                  code="SRC"
-                  action={
-                    <Link href="/app/projects/new">
-                      <Button variant="outline">Create a project with a request</Button>
-                    </Link>
-                  }
-                />
-              </div>
-            ) : (
-              <>
-                <div className="mt-4 max-h-[26rem] overflow-y-auto rounded-xl border border-rule border-l-4 border-l-teal bg-bg px-5 py-4">
-                  <div className="label mb-2 text-ink-4">{sources[0].label}</div>
-                  <p className="whitespace-pre-wrap font-mono text-[0.85rem] leading-[1.85] text-ink-2">
-                    {sources[0].content}
-                  </p>
-                </div>
-                {sources.length > 1 && (
-                  <details className="mt-3 rounded-xl border border-rule bg-bg">
-                    <summary className="cursor-pointer px-4 py-2.5 text-xs font-medium text-ink-3">
-                      {sources.length - 1} additional client message(s) recorded
-                    </summary>
-                    <div className="space-y-3 border-t border-rule p-4">
-                      {sources.slice(1).map((s) => (
-                        <div key={s.id}>
-                          <div className="label text-ink-4">{s.label}</div>
-                          <p className="mt-1 whitespace-pre-wrap font-mono text-xs leading-relaxed text-ink-3">
-                            {s.content}
-                          </p>
-                        </div>
-                      ))}
-                    </div>
-                  </details>
-                )}
-              </>
-            )}
-          </section>
-        </div>
-
-        {/* Right: Client Homework & Tabbed Activity/Runs */}
-        <div className="min-w-0 space-y-6">
-          <section className="rounded-2xl border border-rule bg-surface p-6 shadow-[var(--shadow-sm)]">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule pb-3">
-              <div className="flex items-center gap-2">
-                <ClipboardList className="h-4 w-4 text-amber" />
-                <span className="label text-ink-4">Client homework &amp; kickoff</span>
-              </div>
+            {rightTab === "homework" && (
               <div className="flex items-center gap-2">
                 {checklistItems.length > 0 && (
                   <Badge tone={hwPercent === 100 ? "teal" : "amber"}>
-                    {hwPercent}% ready ({hwReadyCount}/{checklistItems.length})
+                    {hwPercent}% ready
                   </Badge>
                 )}
                 <Button
@@ -430,206 +513,176 @@ export default function DossierPage() {
                   Suggest
                 </Button>
               </div>
-            </div>
-
-            <div className="mt-3 flex flex-wrap gap-2">
-              <input
-                type="text"
-                maxLength={160}
-                value={newHwLabel}
-                onChange={(e) => setNewHwLabel(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    e.preventDefault();
-                    void addHomework();
-                  }
-                }}
-                placeholder="Add item needed from client (e.g. Figma link)…"
-                className={`${inputClass} min-w-0 w-full sm:flex-1`}
-              />
-              <select
-                value={newHwCategory}
-                onChange={(e) =>
-                  setNewHwCategory(
-                    e.target.value as "asset" | "access" | "content" | "decision",
-                  )
-                }
-                className="rounded-xl border border-rule bg-surface-2 px-3 py-2 text-xs font-medium text-ink focus:border-teal focus:outline-none"
-              >
-                <option value="asset">Asset</option>
-                <option value="access">Access</option>
-                <option value="content">Content</option>
-                <option value="decision">Decision</option>
-              </select>
-              <Button
-                variant="outline"
-                disabled={hwBusy || newHwLabel.trim().length < 2}
-                onClick={() => void addHomework()}
-              >
-                <Plus className="h-3.5 w-3.5" />
-                Add
-              </Button>
-            </div>
-
-            {checklistItems.length === 0 ? (
-              <p className="mt-3 text-xs text-ink-4">
-                No client prerequisites tracked yet. Click <strong>Suggest</strong> to
-                auto-populate from missing scope items, or add one above. Clients can
-                submit these directly via your{" "}
-                <Link
-                  href={`/app/projects/${id}/questions`}
-                  className="font-medium text-teal underline"
-                >
-                  Share client link
-                </Link>
-                .
-              </p>
-            ) : (
-              <ul className="mt-3 space-y-2">
-                {checklistItems.map((item) => (
-                  <li
-                    key={item.id}
-                    className="flex items-start justify-between gap-3 rounded-xl border border-rule/80 bg-bg px-3 py-2.5 text-xs"
-                  >
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="font-medium text-ink">{item.label}</span>
-                        <Badge tone="neutral">{item.category}</Badge>
-                        <Badge
-                          tone={
-                            item.status === "verified"
-                              ? "teal"
-                              : item.status === "submitted"
-                                ? "lavender"
-                                : "amber"
-                          }
-                        >
-                          {item.status}
-                        </Badge>
-                      </div>
-                      {item.clientValue && (
-                        <p className="mt-1 truncate font-mono text-[0.6875rem] text-teal">
-                          {item.clientValue}
-                        </p>
-                      )}
-                    </div>
-                    <div className="flex shrink-0 items-center gap-1">
-                      <button
-                        type="button"
-                        disabled={hwBusy}
-                        title={
-                          item.status === "verified" ? "Mark pending" : "Mark verified"
-                        }
-                        onClick={() => void toggleHomeworkVerified(item.id, item.status)}
-                        className={`inline-flex h-7 w-7 items-center justify-center rounded-lg border transition ${
-                          item.status === "verified"
-                            ? "border-teal/40 bg-teal-soft text-teal"
-                            : "border-rule bg-surface text-ink-3 hover:text-ink"
-                        }`}
-                      >
-                        <Check className="h-3.5 w-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        disabled={hwBusy}
-                        title="Remove item"
-                        onClick={() => void deleteHomework(item.id)}
-                        className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-rule bg-surface text-ink-4 hover:border-coral/40 hover:text-coral"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                  </li>
-                ))}
-              </ul>
             )}
-          </section>
+          </div>
 
-          {/* Combined Tabbed Card: Activity | AI Runs */}
-          <section className="rounded-2xl border border-rule bg-surface p-6 shadow-[var(--shadow-sm)]">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule pb-3">
-              <div className="inline-flex rounded-xl border border-rule bg-surface-2 p-0.5">
-                <button
-                  type="button"
-                  onClick={() => setHistoryTab("activity")}
-                  className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1 text-xs font-semibold transition ${
-                    historyTab === "activity"
-                      ? "bg-surface text-ink shadow-[var(--shadow-sm)]"
-                      : "text-ink-3 hover:text-ink"
-                  }`}
+          {rightTab === "homework" ? (
+            <div className="mt-3">
+              <div className="flex flex-wrap gap-2">
+                <input
+                  type="text"
+                  maxLength={160}
+                  value={newHwLabel}
+                  onChange={(e) => setNewHwLabel(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      void addHomework();
+                    }
+                  }}
+                  placeholder="Add item needed from client (e.g. Figma link)…"
+                  className={`${inputClass} min-w-0 w-full sm:flex-1`}
+                />
+                <select
+                  value={newHwCategory}
+                  onChange={(e) =>
+                    setNewHwCategory(
+                      e.target.value as "asset" | "access" | "content" | "decision",
+                    )
+                  }
+                  className="rounded-xl border border-rule bg-surface-2 px-3 py-2 text-xs font-medium text-ink focus:border-teal focus:outline-none"
                 >
-                  <Activity className="h-3.5 w-3.5 text-lavender" />
-                  Activity ({activity?.length ?? 0})
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setHistoryTab("runs")}
-                  className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1 text-xs font-semibold transition ${
-                    historyTab === "runs"
-                      ? "bg-surface text-ink shadow-[var(--shadow-sm)]"
-                      : "text-ink-3 hover:text-ink"
-                  }`}
+                  <option value="asset">Asset</option>
+                  <option value="access">Access</option>
+                  <option value="content">Content</option>
+                  <option value="decision">Decision</option>
+                </select>
+                <Button
+                  variant="outline"
+                  disabled={hwBusy || newHwLabel.trim().length < 2}
+                  onClick={() => void addHomework()}
                 >
-                  <Sparkles className="h-3.5 w-3.5 text-amber" />
-                  AI Runs ({runs.length})
-                </button>
+                  <Plus className="h-3.5 w-3.5" />
+                  Add
+                </Button>
               </div>
-            </div>
 
-            {historyTab === "activity" ? (
-              !activity || activity.length === 0 ? (
-                <p className="mt-4 text-xs text-ink-4">
-                  No activity logged yet. Actions across requirements, questions,
-                  deliverables, and baselines appear here.
+              {checklistItems.length === 0 ? (
+                <p className="mt-3 text-xs text-ink-4">
+                  No client prerequisites tracked yet. Click <strong>Suggest</strong> to
+                  auto-populate from missing scope items, or add one above. Clients can
+                  submit these directly via your{" "}
+                  <Link
+                    href={`/app/projects/${id}/questions`}
+                    className="font-medium text-teal underline"
+                  >
+                    Share client link
+                  </Link>
+                  .
                 </p>
               ) : (
-                <ul className="mt-3 max-h-72 space-y-2.5 overflow-y-auto pr-1">
-                  {activity.slice(0, 12).map((ev) => (
+                <ul className="mt-3 max-h-[26rem] space-y-2 overflow-y-auto pr-1">
+                  {checklistItems.map((item) => (
                     <li
-                      key={ev.id}
-                      className="flex items-center justify-between gap-3 rounded-xl border border-rule/70 bg-bg px-3 py-2 text-xs"
+                      key={item.id}
+                      className="flex items-start justify-between gap-3 rounded-xl border border-rule/80 bg-bg px-3 py-2.5 text-xs"
                     >
-                      <span className="font-medium capitalize text-ink-2">
-                        {formatActivityLabel(ev.action)}
-                      </span>
-                      <span className="mono shrink-0 text-[0.625rem] text-ink-4">
-                        {new Date(ev.createdAt).toISOString().slice(5, 16).replace("T", " ")}
-                      </span>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="font-medium text-ink">{item.label}</span>
+                          <Badge tone="neutral">{item.category}</Badge>
+                          <Badge
+                            tone={
+                              item.status === "verified"
+                                ? "teal"
+                                : item.status === "submitted"
+                                  ? "lavender"
+                                  : "amber"
+                            }
+                          >
+                            {item.status}
+                          </Badge>
+                        </div>
+                        {item.clientValue && (
+                          <p className="mt-1 truncate font-mono text-[0.6875rem] text-teal">
+                            {item.clientValue}
+                          </p>
+                        )}
+                      </div>
+                      <div className="flex shrink-0 items-center gap-1">
+                        <button
+                          type="button"
+                          disabled={hwBusy}
+                          title={
+                            item.status === "verified" ? "Mark pending" : "Mark verified"
+                          }
+                          onClick={() => void toggleHomeworkVerified(item.id, item.status)}
+                          className={`inline-flex h-7 w-7 items-center justify-center rounded-lg border transition ${
+                            item.status === "verified"
+                              ? "border-teal/40 bg-teal-soft text-teal"
+                              : "border-rule bg-surface text-ink-3 hover:text-ink"
+                          }`}
+                        >
+                          <Check className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          disabled={hwBusy}
+                          title="Remove item"
+                          onClick={() => void deleteHomework(item.id)}
+                          className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-rule bg-surface text-ink-4 hover:border-coral/40 hover:text-coral"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
                     </li>
                   ))}
                 </ul>
-              )
-            ) : runs.length === 0 ? (
+              )}
+            </div>
+          ) : rightTab === "activity" ? (
+            !activity || activity.length === 0 ? (
               <p className="mt-4 text-xs text-ink-4">
-                No analysis runs recorded yet. Click Run AI analysis above to extract
-                structured scope.
+                No activity logged yet. Actions across requirements, questions,
+                deliverables, and baselines appear here.
               </p>
             ) : (
-              <ul className="mt-3 divide-y divide-rule">
-                {(
-                  runs as {
-                    id: string;
-                    provider: string;
-                    model: string;
-                    createdAt: string;
-                    durationMs: number;
-                  }[]
-                ).map((r, i) => (
+              <ul className="mt-3 max-h-[28rem] space-y-2.5 overflow-y-auto pr-1">
+                {activity.slice(0, 15).map((ev) => (
                   <li
-                    key={r.id}
-                    className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-xs"
+                    key={ev.id}
+                    className="flex items-center justify-between gap-3 rounded-xl border border-rule/70 bg-bg px-3 py-2 text-xs"
                   >
-                    <span className="mono text-ink-2">
-                      run_{String(runs.length - i).padStart(2, "0")} · {r.provider}/
-                      {r.model}
+                    <span className="font-medium capitalize text-ink-2">
+                      {formatActivityLabel(ev.action)}
                     </span>
-                    <span className="mono text-ink-4">{r.durationMs}ms</span>
+                    <span className="mono shrink-0 text-[0.625rem] text-ink-4">
+                      {new Date(ev.createdAt).toISOString().slice(5, 16).replace("T", " ")}
+                    </span>
                   </li>
                 ))}
               </ul>
-            )}
-          </section>
-        </div>
+            )
+          ) : runs.length === 0 ? (
+            <p className="mt-4 text-xs text-ink-4">
+              No analysis runs recorded yet. Click Run AI analysis above to extract
+              structured scope.
+            </p>
+          ) : (
+            <ul className="mt-3 max-h-[28rem] divide-y divide-rule overflow-y-auto pr-1">
+              {(
+                runs as {
+                  id: string;
+                  provider: string;
+                  model: string;
+                  createdAt: string;
+                  durationMs: number;
+                }[]
+              ).map((r, i) => (
+                <li
+                  key={r.id}
+                  className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-xs"
+                >
+                  <span className="mono text-ink-2">
+                    run_{String(runs.length - i).padStart(2, "0")} · {r.provider}/
+                    {r.model}
+                  </span>
+                  <span className="mono text-ink-4">{r.durationMs}ms</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
       </div>
 
       {/* Project Settings Modal */}

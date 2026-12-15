@@ -38,7 +38,7 @@ export const GET = route(async (_req, ctx) => {
   const { token } = await ctx.params;
   const project = await resolveSharedProject(token);
 
-  const [qs, baselines, checklistItems] = await Promise.all([
+  const [qs, baselines, checklistItems, signoffLogs] = await Promise.all([
     db
       .select({
         id: clarificationQuestions.id,
@@ -81,6 +81,20 @@ export const GET = route(async (_req, ctx) => {
       .from(clientChecklistItems)
       .where(eq(clientChecklistItems.projectId, project.id))
       .orderBy(clientChecklistItems.position, clientChecklistItems.createdAt),
+    db
+      .select({
+        detail: activityLogs.detail,
+        createdAt: activityLogs.createdAt,
+      })
+      .from(activityLogs)
+      .where(
+        and(
+          eq(activityLogs.projectId, project.id),
+          eq(activityLogs.action, "baseline.client_signed"),
+        ),
+      )
+      .orderBy(desc(activityLogs.createdAt))
+      .limit(1),
   ]);
 
   const sorted = [...qs].sort((a, b) => {
@@ -91,6 +105,10 @@ export const GET = route(async (_req, ctx) => {
     return a.position - b.position;
   });
 
+  const signoffDetail = signoffLogs[0]?.detail as
+    | { version?: number; signerName?: string; tradeOffChoice?: string }
+    | undefined;
+
   return json({
     project: {
       name: project.name,
@@ -100,6 +118,14 @@ export const GET = route(async (_req, ctx) => {
     questions: sorted,
     checklistItems,
     latestBaseline: baselines[0] ?? null,
+    clientSignoff: signoffLogs[0]
+      ? {
+          version: signoffDetail?.version ?? baselines[0]?.version ?? 1,
+          signerName: signoffDetail?.signerName ?? "Client",
+          tradeOffChoice: signoffDetail?.tradeOffChoice ?? "standard",
+          signedAt: signoffLogs[0].createdAt,
+        }
+      : null,
   });
 });
 
@@ -123,10 +149,18 @@ const submitSchema = z
       )
       .max(60)
       .default([]),
+    baselineSignoff: z
+      .object({
+        version: z.number().int().min(1),
+        signerName: z.string().trim().min(2).max(120),
+        tradeOffChoice: z.enum(["standard", "fast_track", "phased"]).default("standard"),
+      })
+      .optional(),
   })
-  .refine((d) => d.answers.length > 0 || d.checklistUpdates.length > 0, {
-    message: "Provide at least one answer or checklist item.",
-  });
+  .refine(
+    (d) => d.answers.length > 0 || d.checklistUpdates.length > 0 || Boolean(d.baselineSignoff),
+    { message: "Provide at least one answer, checklist item, or baseline sign-off." },
+  );
 
 export const POST = route(async (req, ctx) => {
   const { token } = await ctx.params;
@@ -192,7 +226,21 @@ export const POST = route(async (req, ctx) => {
         detail: { count: checklistUpdatedCount },
       });
     }
+
+    if (body.baselineSignoff) {
+      await tx.insert(activityLogs).values({
+        projectId: project.id,
+        userId: null,
+        action: "baseline.client_signed",
+        detail: body.baselineSignoff,
+      });
+    }
   });
 
-  return json({ ok: true, updatedCount, checklistUpdatedCount });
+  return json({
+    ok: true,
+    updatedCount,
+    checklistUpdatedCount,
+    signedOff: Boolean(body.baselineSignoff),
+  });
 });

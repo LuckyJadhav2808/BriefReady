@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import {
@@ -31,8 +32,14 @@ import {
   textareaClass,
   useToast,
 } from "@/components/ui";
-import { DiffView } from "@/components/ui/diff-view";
-import { Markdown } from "@/components/ui/markdown";
+const DiffView = dynamic(
+  () => import("@/components/ui/diff-view").then((m) => m.DiffView),
+  { ssr: false },
+);
+const Markdown = dynamic(
+  () => import("@/components/ui/markdown").then((m) => m.Markdown),
+  { ssr: false },
+);
 import { useProject } from "@/lib/use-project";
 import {
   buildBoundarySafeReply,
@@ -90,6 +97,7 @@ export default function ScopeGuardPage() {
   const [activeRequest, setActiveRequest] = useState<string | null>(null);
   const [provider, setProvider] = useState<string | null>(null);
   const [confirmDeleteRun, setConfirmDeleteRun] = useState(false);
+  const [includedRounds, setIncludedRounds] = useState(2);
   const [groupFilter, setGroupFilter] = useState<GroupKey | "all">("all");
   const [stateFilter, setStateFilter] = useState<DecisionFilter>("all");
   const [query, setQuery] = useState("");
@@ -273,50 +281,50 @@ export default function ScopeGuardPage() {
   );
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {node}
 
-      {/* Header */}
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-rule pb-5">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="label text-ink-4">ScopeGuard</span>
-            <InfoTooltip label="Compares new client messages strictly against your immutable baseline snapshot using word-level diffs so scope creep never slips in unnoticed.">
-              <button
-                type="button"
-                aria-label="How ScopeGuard works"
-                className="inline-flex h-5 w-5 items-center justify-center rounded-full text-ink-4 hover:bg-surface-2 hover:text-ink"
-              >
-                <HelpCircle className="h-3.5 w-3.5" />
-              </button>
-            </InfoTooltip>
+      {/* Compact Command Header */}
+      <section className="no-print rounded-2xl border border-rule bg-surface px-4 py-4 shadow-[var(--shadow-sm)] sm:px-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="font-display text-xl font-semibold tracking-tight text-ink sm:text-2xl">
+                Scope Check
+              </h1>
+              {baseline ? (
+                <Badge tone="teal">Baseline v{baseline.version}</Badge>
+              ) : (
+                <Badge tone="coral">No baseline</Badge>
+              )}
+              <InfoTooltip label="Compares new client messages strictly against your immutable baseline snapshot using word-level diffs so scope creep never slips in unnoticed.">
+                <button
+                  type="button"
+                  aria-label="How Scope Check works"
+                  className="inline-flex h-5 w-5 items-center justify-center rounded-full text-ink-4 hover:bg-surface-2 hover:text-ink"
+                >
+                  <HelpCircle className="h-3.5 w-3.5" />
+                </button>
+              </InfoTooltip>
+            </div>
+            <p className="mt-0.5 text-xs text-ink-3 sm:text-sm">
+              Paste any follow-up email or Slack message to detect scope creep, estimate change orders, and draft a client reply.
+            </p>
           </div>
-          <h1 className="mt-2 font-display text-[clamp(1.75rem,3.4vw,2.5rem)] font-semibold leading-[1.05] tracking-[-0.02em]">
-            Compare against what was approved
-          </h1>
-          <p className="mt-1.5 max-w-2xl text-sm text-ink-3">
-            Paste any follow-up email or Slack message to detect scope creep, inspect
-            word-level diffs, and accept, reject, or draft a client change-order reply.
-          </p>
-        </div>
 
-        <div className="flex flex-wrap items-center gap-2 no-print">
-          {baseline ? (
-            <Badge tone="teal">Baseline v{baseline.version}</Badge>
-          ) : (
-            <Badge tone="coral">No baseline</Badge>
-          )}
-          {items.length > 0 && (
-            <Button variant="outline" onClick={() => setReplyOpen(true)}>
-              <Mail className="h-3.5 w-3.5" />
-              Draft client reply
-            </Button>
-          )}
-          <Link href={`/app/projects/${id}/baseline`}>
-            <Button variant="outline">Baseline</Button>
-          </Link>
+          <div className="flex flex-wrap items-center gap-2">
+            {items.length > 0 && (
+              <Button onClick={() => setReplyOpen(true)}>
+                <Mail className="h-3.5 w-3.5" />
+                <span>Draft client reply</span>
+              </Button>
+            )}
+            <Link href={`/app/projects/${id}/baseline`}>
+              <Button variant="outline">Baseline</Button>
+            </Link>
+          </div>
         </div>
-      </div>
+      </section>
 
       {/* No baseline guard */}
       {!baseline ? (
@@ -343,6 +351,70 @@ export default function ScopeGuardPage() {
         </div>
       ) : (
         <>
+          {/* Revision-Round Burn Meter & Change-Order Summary */}
+          <section className="rounded-2xl border border-rule bg-surface px-4 py-3.5 shadow-[var(--shadow-sm)] sm:px-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-3">
+                <span className="text-xs font-semibold uppercase tracking-wider text-ink-4">
+                  Revision-Round Burn
+                </span>
+                <Badge
+                  tone={
+                    requests.length > includedRounds
+                      ? "coral"
+                      : requests.length === includedRounds
+                        ? "amber"
+                        : "teal"
+                  }
+                >
+                  {requests.length} of {includedRounds} rounds used
+                  {requests.length > includedRounds ? " · Over limit" : ""}
+                </Badge>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-4 text-xs text-ink-3">
+                <label className="flex items-center gap-1.5">
+                  <span>Contract cap:</span>
+                  <select
+                    aria-label="Included revision rounds"
+                    value={includedRounds}
+                    onChange={(e) => setIncludedRounds(Number(e.target.value))}
+                    className="rounded-lg border border-rule bg-bg px-2 py-0.5 text-xs font-medium text-ink focus:border-teal focus:outline-none"
+                  >
+                    {[1, 2, 3, 4, 5].map((n) => (
+                      <option key={n} value={n}>
+                        {n} {n === 1 ? "round" : "rounds"}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                {items.length > 0 && (
+                  <span className="mono text-ink-2">
+                    +
+                    {items.reduce((acc, it) => acc + (it.estimatedHours ?? 0), 0)}h · +$
+                    {items
+                      .reduce((acc, it) => acc + (it.estimatedCost ?? 0), 0)
+                      .toLocaleString()}
+                  </span>
+                )}
+              </div>
+            </div>
+
+            <div className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-surface-2">
+              <div
+                className={`h-full rounded-full transition-all duration-300 ${
+                  requests.length > includedRounds
+                    ? "bg-coral"
+                    : requests.length === includedRounds
+                      ? "bg-amber"
+                      : "bg-teal"
+                }`}
+                style={{
+                  width: `${Math.min(100, Math.round((requests.length / includedRounds) * 100))}%`,
+                }}
+              />
+            </div>
+          </section>
           {/* New client message composer */}
           <div className="rounded-2xl border border-rule bg-surface p-5 shadow-[var(--shadow-sm)]">
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -490,81 +562,97 @@ export default function ScopeGuardPage() {
           {!shownRequest ? (
             <EmptyState
               title="No comparisons run yet"
-              body="Paste a client follow-up message above (or click Load sample follow-up). ScopeGuard will classify every statement against your locked baseline."
+              body="Paste a client follow-up message above (or click Load sample follow-up). Scope Check will classify every statement against your locked baseline."
               code="SG"
             />
           ) : (
             <>
-              {/* 4-card interactive classification KPI strip */}
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                {ORDER.map((k) => {
-                  const active = groupFilter === k;
-                  const meta = GROUP_STYLE[k];
-                  const Icon = meta.icon;
-                  return (
+              {/* Unified Classification Tabs + Triage Filter + Search */}
+              <section className="no-print rounded-2xl border border-rule bg-surface p-3 shadow-[var(--shadow-sm)]">
+                <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between">
+                  <div className="flex flex-wrap items-center gap-1.5">
                     <button
-                      key={k}
                       type="button"
-                      onClick={() => setGroupFilter(active ? "all" : k)}
-                      className={`flex flex-col justify-between rounded-2xl border p-4 text-left transition-all ${
-                        active
-                          ? meta.activeCls
-                          : "border-rule bg-surface hover:border-ink-4 hover:bg-surface-2/40"
+                      onClick={() => setGroupFilter("all")}
+                      className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors ${
+                        groupFilter === "all"
+                          ? "border-ink bg-ink text-bg"
+                          : "border-rule bg-bg text-ink-3 hover:border-ink-4 hover:text-ink"
                       }`}
                     >
-                      <div className="flex w-full items-center justify-between gap-2">
-                        <span className="text-xs font-semibold uppercase tracking-wider text-ink-3">
-                          {SCOPE_META[k].label}
-                        </span>
-                        <span
-                          className={`flex h-7 w-7 items-center justify-center rounded-lg ${meta.badgeCls}`}
-                        >
-                          <Icon className="h-3.5 w-3.5" />
-                        </span>
-                      </div>
-                      <div className="mt-3 flex items-baseline justify-between gap-2">
-                        <span className="font-display text-2xl font-semibold text-ink">
-                          {counts[k] ?? 0}
-                        </span>
-                        <span className="text-xs text-ink-4">{meta.desc}</span>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-
-              {/* Search & Triage Decision Filter Bar */}
-              <div className="no-print flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rule bg-surface p-2.5">
-                <div className="relative flex min-w-[200px] flex-1 items-center">
-                  <Search className="pointer-events-none absolute left-3 h-4 w-4 text-ink-4" />
-                  <input
-                    type="search"
-                    value={query}
-                    onChange={(e) => setQuery(e.target.value)}
-                    aria-label="Search scope items"
-                    className="w-full rounded-xl bg-transparent py-2 pl-9 pr-3 text-sm text-ink placeholder:text-ink-4 focus:outline-none"
-                    placeholder="Filter compared statements or baseline text…"
-                  />
-                </div>
-                <div className="flex flex-wrap items-center gap-1 pr-1">
-                  {(["all", "pending", "accepted", "rejected", "clarify"] as DecisionFilter[]).map(
-                    (s) => (
-                      <button
-                        key={s}
-                        type="button"
-                        onClick={() => setStateFilter(s)}
-                        className={`rounded-lg px-2.5 py-1.5 text-[0.6875rem] font-semibold uppercase tracking-wider transition-colors ${
-                          stateFilter === s
-                            ? "bg-ink text-bg"
-                            : "text-ink-3 hover:bg-surface-2 hover:text-ink"
+                      <span>All</span>
+                      <span
+                        className={`mono text-[0.6875rem] ${
+                          groupFilter === "all" ? "text-bg/80" : "text-ink-4"
                         }`}
                       >
-                        {s}
-                      </button>
-                    ),
-                  )}
+                        {items.length}
+                      </span>
+                    </button>
+                    {ORDER.map((k) => {
+                      const active = groupFilter === k;
+                      const dot =
+                        k === "new"
+                          ? "bg-coral"
+                          : k === "modified"
+                            ? "bg-amber"
+                            : k === "unclear"
+                              ? "bg-lavender"
+                              : "bg-teal";
+                      return (
+                        <button
+                          key={k}
+                          type="button"
+                          onClick={() => setGroupFilter(active ? "all" : k)}
+                          className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors ${
+                            active
+                              ? "border-ink bg-ink text-bg"
+                              : "border-rule bg-bg text-ink-3 hover:border-ink-4 hover:text-ink"
+                          }`}
+                        >
+                          <span
+                            className={`h-1.5 w-1.5 rounded-full ${active ? "bg-bg" : dot}`}
+                          />
+                          <span>{SCOPE_META[k].label}</span>
+                          <span
+                            className={`mono text-[0.6875rem] ${
+                              active ? "text-bg/80" : "text-ink-4"
+                            }`}
+                          >
+                            {counts[k] ?? 0}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <select
+                      aria-label="Filter by triage decision"
+                      value={stateFilter}
+                      onChange={(e) => setStateFilter(e.target.value as DecisionFilter)}
+                      className="rounded-lg border border-rule bg-bg px-2.5 py-1.5 text-xs font-medium text-ink focus:border-teal focus:outline-none"
+                    >
+                      <option value="all">All decisions</option>
+                      <option value="pending">Pending</option>
+                      <option value="accepted">Accepted</option>
+                      <option value="rejected">Rejected</option>
+                      <option value="clarify">Clarify</option>
+                    </select>
+                    <div className="relative min-w-0 flex-1 sm:w-56 sm:flex-initial">
+                      <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-4" />
+                      <input
+                        type="search"
+                        value={query}
+                        onChange={(e) => setQuery(e.target.value)}
+                        aria-label="Search scope items"
+                        className="w-full rounded-lg border border-rule bg-bg py-1.5 pl-8 pr-3 text-xs text-ink placeholder:text-ink-4 focus:border-teal focus:outline-none"
+                        placeholder="Filter statements…"
+                      />
+                    </div>
+                  </div>
                 </div>
-              </div>
+              </section>
 
               {grouped.length === 0 ? (
                 <EmptyState
@@ -781,53 +869,55 @@ export default function ScopeGuardPage() {
                                     </div>
                                   )}
 
-                                {/* Decision action bar */}
-                                <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-rule pt-4 no-print">
-                                  <Button
-                                    variant={it.state === "accepted" ? "solid" : "outline"}
-                                    disabled={busy}
-                                    onClick={() =>
-                                      void setState(
-                                        it.id,
-                                        "accepted",
-                                        "Accepted into scope.",
-                                      )
-                                    }
-                                  >
-                                    <Check className="h-3.5 w-3.5" />
-                                    Accept
-                                  </Button>
-                                  <Button
-                                    variant={it.state === "rejected" ? "danger" : "outline"}
-                                    disabled={busy}
-                                    onClick={() =>
-                                      void setState(
-                                        it.id,
-                                        "rejected",
-                                        "Rejected — outside baseline.",
-                                      )
-                                    }
-                                  >
-                                    <XCircle className="h-3.5 w-3.5" />
-                                    Reject
-                                  </Button>
-                                  <Button
-                                    variant={it.state === "clarify" ? "solid" : "ghost"}
-                                    disabled={busy}
-                                    onClick={() =>
-                                      void setState(
-                                        it.id,
-                                        "clarify",
-                                        "Flagged for clarification.",
-                                      )
-                                    }
-                                  >
-                                    <MessageSquareWarning className="h-3.5 w-3.5" />
-                                    Request clarification
-                                  </Button>
+                                {/* Quick Decision Footer ("Board meeting" 2-action + clarify pattern) */}
+                                <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-rule pt-3.5 no-print">
+                                  <div className="flex flex-wrap items-center gap-2">
+                                    <Button
+                                      variant={it.state === "clarify" ? "solid" : "ghost"}
+                                      disabled={busy}
+                                      onClick={() =>
+                                        void setState(
+                                          it.id,
+                                          "clarify",
+                                          "Flagged for clarification.",
+                                        )
+                                      }
+                                    >
+                                      <MessageSquareWarning className="h-3.5 w-3.5" />
+                                      Clarify
+                                    </Button>
+                                  </div>
 
-                                  {it.state === "accepted" && (
-                                    <div className="ml-auto flex flex-wrap items-center gap-2">
+                                  <div className="flex flex-wrap items-center gap-2">
+                                    <Button
+                                      variant={it.state === "rejected" ? "danger" : "outline"}
+                                      disabled={busy}
+                                      onClick={() =>
+                                        void setState(
+                                          it.id,
+                                          "rejected",
+                                          "Rejected — outside baseline.",
+                                        )
+                                      }
+                                    >
+                                      <XCircle className="h-3.5 w-3.5" />
+                                      Out of scope
+                                    </Button>
+                                    <Button
+                                      variant={it.state === "accepted" ? "solid" : "outline"}
+                                      disabled={busy}
+                                      onClick={() =>
+                                        void setState(
+                                          it.id,
+                                          "accepted",
+                                          "Accepted into scope.",
+                                        )
+                                      }
+                                    >
+                                      <Check className="h-3.5 w-3.5" />
+                                      {it.classification === "included" ? "Confirm" : "Accept + Quote"}
+                                    </Button>
+                                    {it.state === "accepted" && (
                                       <Button
                                         disabled={busy || isPromoted}
                                         onClick={() => void promote(it.id)}
@@ -836,17 +926,17 @@ export default function ScopeGuardPage() {
                                           ? it.promotedBriefVersion != null
                                             ? `Promoted (Brief v${it.promotedBriefVersion})`
                                             : "Promoted to brief"
-                                          : "Promote to brief revision"}
+                                          : "Promote to brief"}
                                       </Button>
-                                      {isPromoted && (
-                                        <Link href={`/app/projects/${id}/baseline`}>
-                                          <Button variant="outline">
-                                            Approve baseline <ArrowRight className="h-3.5 w-3.5" />
-                                          </Button>
-                                        </Link>
-                                      )}
-                                    </div>
-                                  )}
+                                    )}
+                                    {it.state === "accepted" && isPromoted && (
+                                      <Link href={`/app/projects/${id}/baseline`}>
+                                        <Button variant="outline">
+                                          Approve baseline <ArrowRight className="h-3.5 w-3.5" />
+                                        </Button>
+                                      </Link>
+                                    )}
+                                  </div>
                                 </div>
 
                                 {it.originalText && it.newText && (

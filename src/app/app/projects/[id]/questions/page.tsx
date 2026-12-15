@@ -373,174 +373,148 @@ export default function QuestionsPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {node}
 
-      {/* Header */}
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-rule pb-5">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="label text-ink-4">Clarification queue</span>
-            <InfoTooltip label="Questions are ranked by impact so answering the top items unlocks the most downstream deliverables and removes scope risk.">
-              <button
-                type="button"
-                aria-label="How questions are prioritized"
-                className="inline-flex h-5 w-5 items-center justify-center rounded-full text-ink-4 hover:bg-surface-2 hover:text-ink"
-              >
-                <HelpCircle className="h-3.5 w-3.5" />
-              </button>
-            </InfoTooltip>
-          </div>
-          <h1 className="mt-2 font-display text-[clamp(1.75rem,3.4vw,2.5rem)] font-semibold leading-[1.05] tracking-[-0.02em]">
-            {counts.open} open question{counts.open === 1 ? "" : "s"}
-          </h1>
-          <p className="mt-2 max-w-xl text-sm text-ink-3">
-            Send unresolved questions to your client, record their replies inline, and
-            turn ambiguity into confirmed scope.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2 no-print">
-          <Button variant="outline" onClick={() => void openShareModal()}>
-            <Share2 className="h-3.5 w-3.5" />
-            Share client link
-          </Button>
-          <Button
-            variant="outline"
-            disabled={syncing || counts.answered === 0}
-            onClick={() => void syncAnswersToBrief()}
-            title="Confirm linked requirements and append answered questions to Project Brief"
-          >
-            <Sparkles className="h-3.5 w-3.5" />
-            {syncing ? "Syncing…" : "Sync answers → Brief"}
-          </Button>
-          <Button variant="outline" onClick={copyAllOpen}>
-            <Copy className="h-3.5 w-3.5" />
-            Copy open
-          </Button>
-          <Button
-            variant="outline"
-            onClick={() => setOutreachOpen(true)}
-            disabled={counts.open === 0}
-          >
-            <Mail className="h-3.5 w-3.5" />
-            Client message
-          </Button>
-          <Button onClick={() => setCreating((v) => !v)}>
-            <Plus className="h-3.5 w-3.5" />
-            {creating ? "Cancel" : "Add question"}
-          </Button>
-        </div>
-      </div>
-
-      {/* 4-card interactive KPI filter strip */}
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 no-print">
-        {(
-          [
-            {
-              key: "all" as const,
-              label: "All Questions",
-              count: counts.total,
-              sub: `${counts.resolvedPct}% resolved`,
-              icon: HelpCircle,
-              activeCls: "border-ink bg-surface shadow-[var(--shadow-sm)]",
-              badgeCls: "bg-surface-2 text-ink",
-            },
-            {
-              key: "open" as const,
-              label: "Open",
-              count: counts.open,
-              sub: "Awaiting decision",
-              icon: MessageSquarePlus,
-              activeCls: "border-amber bg-amber-soft/50 shadow-[var(--shadow-sm)]",
-              badgeCls: "bg-amber-soft text-amber",
-            },
-            {
-              key: "answered" as const,
-              label: "Answered",
-              count: counts.answered,
-              sub: "Decision on file",
-              icon: CheckCircle2,
-              activeCls: "border-teal bg-teal-soft/50 shadow-[var(--shadow-sm)]",
-              badgeCls: "bg-teal-soft text-teal",
-            },
-            {
-              key: "dismissed" as const,
-              label: "Dismissed",
-              count: counts.dismissed,
-              sub: "Not applicable",
-              icon: XCircle,
-              activeCls: "border-ink-4 bg-surface-2/70 shadow-[var(--shadow-sm)]",
-              badgeCls: "bg-surface-2 text-ink-3",
-            },
-          ] as const
-        ).map((card) => {
-          const Icon = card.icon;
-          const active = status === card.key;
-          return (
-            <button
-              key={card.key}
-              type="button"
-              onClick={() => setStatus(card.key)}
-              className={`group flex flex-col justify-between rounded-2xl border p-4 text-left transition-all ${
-                active
-                  ? card.activeCls
-                  : "border-rule bg-surface hover:border-ink-4 hover:bg-surface-2/40"
-              }`}
-            >
-              <div className="flex w-full items-center justify-between gap-2">
-                <span className="text-xs font-semibold uppercase tracking-wider text-ink-3">
-                  {card.label}
+      {/* Unified Compact Header + Progress + Filter/Search Bar */}
+      <section className="no-print rounded-2xl border border-rule bg-surface px-4 py-4 shadow-[var(--shadow-sm)] sm:px-5">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="font-display text-xl font-semibold tracking-tight text-ink sm:text-2xl">
+                Open Questions
+              </h1>
+              <Badge tone={counts.open > 0 ? "amber" : "teal"}>
+                {counts.open > 0 ? `${counts.open} awaiting reply` : "All resolved"}
+              </Badge>
+              {counts.total > 0 && (
+                <span className="mono text-xs text-ink-4">
+                  {counts.resolvedPct}% resolved
                 </span>
-                <span
-                  className={`flex h-7 w-7 items-center justify-center rounded-lg ${card.badgeCls}`}
+              )}
+              <InfoTooltip label="Questions are ranked by impact so answering top items unlocks the most downstream deliverables and removes scope risk.">
+                <button
+                  type="button"
+                  aria-label="How questions are prioritized"
+                  className="inline-flex h-5 w-5 items-center justify-center rounded-full text-ink-4 hover:bg-surface-2 hover:text-ink"
                 >
-                  <Icon className="h-3.5 w-3.5" />
-                </span>
+                  <HelpCircle className="h-3.5 w-3.5" />
+                </button>
+              </InfoTooltip>
+            </div>
+            <p className="mt-0.5 text-xs text-ink-3 sm:text-sm">
+              Share the portal link with your client or record replies inline, then sync confirmed answers to your Brief.
+            </p>
+            {counts.total > 0 && (
+              <div className="mt-2.5 h-1.5 w-full max-w-xs overflow-hidden rounded-full bg-surface-2">
+                <div
+                  className="h-full rounded-full bg-teal transition-all duration-300"
+                  style={{ width: `${counts.resolvedPct}%` }}
+                />
               </div>
-              <div className="mt-3 flex items-baseline justify-between gap-2">
-                <span className="font-display text-2xl font-semibold text-ink">
-                  {card.count}
-                </span>
-                <span className="text-xs text-ink-4">{card.sub}</span>
-              </div>
-            </button>
-          );
-        })}
-      </div>
+            )}
+          </div>
 
-      {/* Unified Search + Priority Filter Bar */}
-      <div className="no-print flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rule bg-surface p-2.5">
-        <div className="relative flex min-w-[220px] flex-1 items-center">
-          <Search className="pointer-events-none absolute left-3 h-4 w-4 text-ink-4" />
-          <input
-            id="q-search"
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            aria-label="Search questions"
-            className="w-full rounded-xl bg-transparent py-2 pl-9 pr-3 text-sm text-ink placeholder:text-ink-4 focus:outline-none"
-            placeholder="Search question, rationale, answer, or linked requirement…"
-          />
-        </div>
-        <div className="flex flex-wrap items-center gap-1 pr-1">
-          <span className="mr-1 text-[0.6875rem] font-medium text-ink-4">Priority:</span>
-          {(["all", "critical", "high", "medium", "low"] as PriorityFilter[]).map((p) => (
-            <button
-              key={p}
-              type="button"
-              onClick={() => setPriorityFilter(p)}
-              className={`rounded-lg px-2.5 py-1.5 text-[0.6875rem] font-semibold uppercase tracking-wider transition-colors ${
-                priorityFilter === p
-                  ? "bg-ink text-bg"
-                  : "text-ink-3 hover:bg-surface-2 hover:text-ink"
-              }`}
+          <div className="flex flex-wrap items-center gap-2">
+            <Button onClick={() => void openShareModal()}>
+              <Share2 className="h-3.5 w-3.5" />
+              <span>Share client link</span>
+            </Button>
+            {counts.answered > 0 && (
+              <Button
+                variant="outline"
+                disabled={syncing}
+                onClick={() => void syncAnswersToBrief()}
+                title="Confirm linked requirements and append answered questions to Project Brief"
+              >
+                <Sparkles className="h-3.5 w-3.5 text-teal" />
+                <span>{syncing ? "Syncing…" : "Sync → Brief"}</span>
+              </Button>
+            )}
+            <Button
+              variant="outline"
+              onClick={() => setOutreachOpen(true)}
+              disabled={counts.open === 0}
             >
-              {p}
-            </button>
-          ))}
+              <Mail className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Client message</span>
+            </Button>
+            <Button variant="outline" onClick={copyAllOpen} title="Copy all open questions">
+              <Copy className="h-3.5 w-3.5" />
+              <span className="hidden md:inline">Copy</span>
+            </Button>
+            <Button variant="outline" onClick={() => setCreating((v) => !v)}>
+              <Plus className="h-3.5 w-3.5" />
+              <span>{creating ? "Cancel" : "Add"}</span>
+            </Button>
+          </div>
         </div>
-      </div>
+
+        {/* Single-Row Status Tabs + Priority Select + Search */}
+        <div className="mt-3.5 flex flex-col gap-2.5 border-t border-rule pt-3 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {(
+              [
+                { key: "all" as const, label: "All", count: counts.total, dot: "" },
+                { key: "open" as const, label: "Open", count: counts.open, dot: "bg-amber" },
+                { key: "answered" as const, label: "Answered", count: counts.answered, dot: "bg-teal" },
+                { key: "dismissed" as const, label: "Dismissed", count: counts.dismissed, dot: "bg-ink-4" },
+              ] as const
+            ).map((tab) => {
+              const active = status === tab.key;
+              return (
+                <button
+                  key={tab.key}
+                  type="button"
+                  onClick={() => setStatus(tab.key)}
+                  className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors ${
+                    active
+                      ? "border-ink bg-ink text-bg"
+                      : "border-rule bg-bg text-ink-3 hover:border-ink-4 hover:text-ink"
+                  }`}
+                >
+                  {tab.dot && (
+                    <span
+                      className={`h-1.5 w-1.5 rounded-full ${active ? "bg-bg" : tab.dot}`}
+                    />
+                  )}
+                  <span>{tab.label}</span>
+                  <span className={`mono text-[0.6875rem] ${active ? "text-bg/80" : "text-ink-4"}`}>
+                    {tab.count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              aria-label="Filter by priority"
+              value={priorityFilter}
+              onChange={(e) => setPriorityFilter(e.target.value as PriorityFilter)}
+              className="rounded-lg border border-rule bg-bg px-2.5 py-1.5 text-xs font-medium text-ink focus:border-teal focus:outline-none"
+            >
+              <option value="all">All priorities</option>
+              <option value="critical">Critical</option>
+              <option value="high">High</option>
+              <option value="medium">Medium</option>
+              <option value="low">Low</option>
+            </select>
+            <div className="relative min-w-0 flex-1 sm:w-60 sm:flex-initial">
+              <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-4" />
+              <input
+                id="q-search"
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                aria-label="Search questions"
+                className="w-full rounded-lg border border-rule bg-bg py-1.5 pl-8 pr-3 text-xs text-ink placeholder:text-ink-4 focus:border-teal focus:outline-none"
+                placeholder="Search questions…"
+              />
+            </div>
+          </div>
+        </div>
+      </section>
 
       {/* Create Question Drawer */}
       {creating && (
@@ -867,16 +841,16 @@ function QuestionCard({
 
   return (
     <li
-      className={`rounded-2xl border p-5 shadow-[var(--shadow-sm)] transition-colors ${
+      className={`rounded-2xl border border-l-4 bg-surface p-5 shadow-[var(--shadow-sm)] transition-colors ${
         q.status === "dismissed"
-          ? "border-rule/70 bg-surface opacity-65"
+          ? "border-rule/70 border-l-rule-strong opacity-65"
           : q.status === "answered"
-            ? "border-teal/35 bg-teal-soft/20"
+            ? "border-rule border-l-teal"
             : q.priority === "critical"
-              ? "border-coral/35 bg-coral-soft/20"
+              ? "border-rule border-l-coral"
               : q.priority === "high"
-                ? "border-amber/30 bg-amber-soft/20"
-                : "border-rule bg-surface"
+                ? "border-rule border-l-amber"
+                : "border-rule border-l-lavender"
       }`}
     >
       <div className="flex flex-wrap items-start justify-between gap-4">

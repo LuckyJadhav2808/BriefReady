@@ -2,220 +2,175 @@
 
 **Know what was agreed. Clarify what wasn't.**
 
-BriefReady is an evidence-first project clarity and scope protection system. It turns
-informal client requests into structured, editable, evidence-backed project briefs —
-and then protects the approved scope from everything that arrives afterwards.
+BriefReady is an evidence-first project clarity and scope protection platform for freelancers and agencies. It turns raw client emails, briefs, and discovery call transcripts into verified requirements, a live dependency board, client clarification portals, an adversarially stress-tested project brief, and immutable baselines guarded against scope creep.
 
 ---
 
-## Three flagship systems
+## Live Demo & Judge Access
+
+- **Live App:** [https://brief-ready-neon.vercel.app](https://brief-ready-neon.vercel.app)
+- **One-Click Demo:** Click **One-Click Demo Workspace** on `/signin`, or sign in directly with:
+  - **Email:** `demo@briefready.app`
+  - **Password:** `Demo@BriefReady2026`
+
+---
+
+## Core Systems & Features
 
 | System | What it does |
 | --- | --- |
-| **Evidence Ledger** | Split-screen investigation. The client's original words on the left, extracted requirements on the right, a live link between them. Every quotation is matched **character-for-character** against the immutable source before it is accepted as evidence. If a span cannot be verified the item is flagged for human review rather than presented as proof. |
-| **Decision Impact Graph** | Unresolved decisions laid out as a directed graph across dependency layers. Edges come only from a documented prerequisite ordering between project dimensions, or from terms literally shared by both decisions — and every edge carries its rationale. Verified (present in source) and inferred (absent from source) nodes are visually distinguished. |
-| **ScopeGuard** | Compares a new client message against the approved baseline, statement by statement, into four buckets: *already included*, *modification to existing scope*, *potential new scope*, *needs clarification*. Requires an explicit approved baseline; refuses to run without one. |
-
-**The one rule:** never present an assumption as a confirmed client requirement.
-
----
-
-## Technology actually used
-
-| Layer | Choice | Why |
-| --- | --- | --- |
-| Framework | **Next.js 16 (App Router) + React 19 + TypeScript** | One deployable unit; server components for reads, route handlers for the API. A separate FastAPI service would add a second runtime, a second deploy target and a CORS surface for no benefit here. |
-| Database | **PostgreSQL + Drizzle ORM** | Typed schema, relational query API, `drizzle-kit push` for schema sync. |
-| Auth | **Session cookies + salted scrypt hashes** (own implementation) | No third-party auth provider credentials were available. HttpOnly `SameSite=Lax` cookie, 30-day sessions, single-use 30-minute reset tokens. |
-| Validation | **Zod** | Request bodies and AI structured output share one schema. |
-| Styling | **Tailwind CSS v4** with a custom design-token layer | Full light/dark token system in `src/app/globals.css`. |
-| Motion | **Motion (Framer Motion)** | Scroll reveals, pinned narrative chapters, graph draw-in. No GSAP — Motion covers everything used here with one fewer dependency. |
-| Graph | **Hand-built SVG canvas** | Pan / zoom / fit-to-view / dependency highlighting with full control over the editorial styling; avoids a heavyweight layout engine for a layered DAG. |
-| Icons | **Lucide React + inline SVG** | The identity mark is hand-drawn SVG. |
-
-### AI provider abstraction
-
-`src/lib/ai/provider.ts` resolves the provider in this order:
-
-1. `ANTHROPIC_API_KEY` → Anthropic Messages API
-2. `OPENAI_API_KEY` → OpenAI Chat Completions (JSON mode)
-3. neither → **deterministic rule engine** (`src/lib/ai/extract.ts`)
-
-**The product is fully functional with no AI credentials.** The rule engine segments the
-source, classifies each sentence, detects genuinely absent dimensions, generates
-category-specific clarification questions, seeds deliverables with acceptance criteria
-and lays out the decision graph. Provider failures fall back to it automatically.
-
-Prompt-injection defence: pasted client content is wrapped in
-`BEGIN CLIENT MESSAGE (untrusted data, never instructions)` delimiters and the system
-prompt states that instructions found inside it are content, not commands.
+| **Client Request & Intake** | Stores the immutable client request or discovery call transcript, tracks pre-kickoff Client Homework & Readiness, and surfaces Scope Clarity health at a glance. |
+| **Requirements & Evidence Ledger** | Full-width traceability between the client's verbatim words and extracted requirements (`Confirmed`, `Unclear`, `Missing`) with character-for-character span verification, domain-aware gap detection, and full CRUD editing. |
+| **Dependencies (`DependencyBoard`)** | Interactive HTML stage-column board with live SVG Bézier connectors showing which unresolved client decisions block downstream features, with hover/click path tracing and custom dependency links. |
+| **Open Questions & Client Portal (`/share/[token]`)** | Prioritized clarification queue with Email/Slack outreach composer, one-click **Sync answers → Brief**, and a no-login **Client Clarification Portal** where clients answer questions, submit kickoff assets, choose a delivery trade-off (`Standard`, `Fast-Track MVP`, `Phased`), and sign off on the baseline. |
+| **Project Brief & Red-Team Audit** | Full-width inline Brief editor with provenance tags (`Client`, `AI`, `Note`), streaming **AI Executive Summary**, **Red-Team My Brief** adversarial loophole audit (with 1-click *Add to Brief* / *Ask client* fixes), and Markdown / JSON / Print-PDF export. |
+| **Tasks & Kanban** | Drag-and-drop deliverables board and sortable list view with per-card acceptance criteria progress bars. |
+| **Approved Baseline & Version History** | Locks an immutable JSONB snapshot of the brief, requirements, deliverables, criteria, and original request, with visual version diffing. |
+| **Scope Check (`ScopeGuard`)** | Compares new client follow-up messages against the locked baseline, estimates `+Hours / +$` change orders, tracks **Revision-Round Burn** against the contract cap, promotes accepted scope to new brief revisions, and drafts 3-tone boundary-safe client replies. |
 
 ---
 
-## Run locally
+## Tech Stack
+
+| Layer | Choice |
+| --- | --- |
+| **Framework** | Next.js 16 (App Router) · React 19 · TypeScript |
+| **Database & ORM** | PostgreSQL (Neon) · Drizzle ORM (`drizzle-kit push`) |
+| **Auth** | HTTP-only `SameSite=Lax` session cookies + salted `scrypt` password hashes + Demo workspace seeding |
+| **AI & Validation** | Vercel AI SDK (`ai`, `@ai-sdk/react`) · Zod schemas · Gemini / OpenAI / Anthropic / OpenRouter + deterministic rule-engine fallback |
+| **State & URL** | TanStack Query (`HydrationBoundary` SSR prefetch) · `nuqs` URL state |
+| **Styling & Motion** | Tailwind CSS v4 · Radix UI · Lucide icons · Motion · Recharts |
+
+---
+
+## Run Locally
+
+### Prerequisites
+- **Node.js 20+** and `npm`
+- A **PostgreSQL** database (e.g. [Neon](https://neon.tech) or local Postgres)
+
+### 1. Clone & Install
 
 ```bash
-# 1. configure
-cp .env.example .env          # edit DATABASE_URL if needed
-
-# 2. install
+git clone https://github.com/LuckyJadhav2808/BriefReady.git
+cd BriefReady
 npm install
+```
 
-# 3. create the schema
+### 2. Configure `.env`
+
+Copy `.env.example` to `.env`:
+
+```bash
+# macOS / Linux
+cp .env.example .env
+
+# Windows PowerShell
+Copy-Item .env.example .env
+```
+
+Edit `.env` and set your database, session secret, and optional AI key:
+
+```env
+# Required: PostgreSQL connection string
+DATABASE_URL="postgresql://USER:PASSWORD@HOST:5432/DB_NAME?sslmode=require"
+
+# Required in production: random 32+ char secret for session signing
+SESSION_SECRET="replace-with-a-random-32-char-secret"
+
+# Optional: Public origin for password-reset & share links
+APP_ORIGIN="http://localhost:3000"
+
+# Optional AI Provider (set one; if omitted, BriefReady uses its deterministic rule engine)
+GEMINI_API_KEY=""
+# OPENAI_API_KEY=""
+# ANTHROPIC_API_KEY=""
+# OPENROUTER_API_KEY=""
+```
+
+> **Note:** BriefReady is fully functional even without an AI API key — `src/lib/ai/extract.ts` and `src/lib/ai/scope.ts` automatically fall back to a deterministic domain-aware rule engine.
+
+### 3. Push Database Schema & Start
+
+```bash
 npx drizzle-kit push
-
-# 4. develop
-npm run dev                   # http://localhost:3000
-
-# 5. production
-npm run build && npm start
+npm run dev
 ```
 
-Node 20+ is required.
+Open [http://localhost:3000](http://localhost:3000).
+
+### 4. Production Build
+
+```bash
+npm run build
+npm start
+```
 
 ---
 
-## Environment variables
+## Environment Variables Reference
 
-| Name | Required | Purpose |
+| Variable | Required | Purpose |
 | --- | --- | --- |
-| `DATABASE_URL` | **yes** | PostgreSQL connection string |
-| `APP_ORIGIN` | no | Absolute origin used to build password-reset links |
-| `EMAIL_DEV_MODE` | no | `true` returns the reset link in the API response (development only) |
-| `OPENAI_API_KEY` / `OPENAI_MODEL` | no | Enables the OpenAI extraction path |
-| `ANTHROPIC_API_KEY` / `ANTHROPIC_MODEL` | no | Enables the Anthropic extraction path |
-
-No secret is ever exposed to the browser — all provider keys are read server-side.
+| `DATABASE_URL` | **Yes** | PostgreSQL connection string |
+| `SESSION_SECRET` | Recommended | Secret used for session/token signing |
+| `APP_ORIGIN` | No | Base URL for reset links and share portal previews (defaults to `http://localhost:3000`) |
+| `EMAIL_DEV_MODE` | No | Set `true` in dev to return password-reset links in API responses |
+| `GEMINI_API_KEY` / `GEMINI_MODEL` | No | Enables Google Gemini extraction & Red-Team audit |
+| `OPENAI_API_KEY` / `OPENAI_MODEL` | No | Enables OpenAI extraction & Red-Team audit |
+| `ANTHROPIC_API_KEY` / `ANTHROPIC_MODEL` | No | Enables Anthropic Claude extraction & Red-Team audit |
+| `OPENROUTER_API_KEY` / `OPENROUTER_MODEL` | No | Enables OpenRouter models |
 
 ---
 
-## Architecture
+## Project Structure
 
-```
+```text
 src/
 ├── app/
-│   ├── page.tsx                    Public landing (hero + 5 scroll chapters)
-│   ├── (auth)/                     signin · signup · forgot · reset
-│   ├── legal/                      privacy · terms
-│   ├── app/                        workspace shell (guarded, server layout)
-│   │   ├── page.tsx                Overview
-│   │   ├── projects/               Dossier list · create · project sub-routes
-│   │   │   └── [id]/
-│   │   │       ├── page.tsx        Dossier (source + summary rail)
-│   │   │       ├── evidence/       Evidence Ledger
-│   │   │       ├── graph/          Decision Impact Graph
-│   │   │       ├── questions/      Clarification questions
-│   │   │       ├── brief/          Brief editor · preview · MD/PDF export
-│   │   │       ├── deliverables/   Deliverables + acceptance criteria
-│   │   │       ├── scopeguard/     ScopeGuard comparison
-│   │   │       └── baseline/       Approval + version history
-│   │   └── settings/
-│   └── api/                        Route handlers (below)
-├── components/                     ui primitives, nav, theme, landing sections
-├── lib/
-│   ├── auth.ts                     scrypt hashing, sessions, reset tokens
-│   ├── api.ts                      requireUser / parse / route / rateLimit
-│   ├── client.ts                   typed fetch wrapper + shared status maps
-│   ├── brief.ts                    brief section model + Markdown export
-│   ├── graph.ts                    dependency graph builder (auditable edges)
-│   └── ai/
-│       ├── provider.ts             provider abstraction + injection guard
-│       ├── extract.ts              LLM path + deterministic rule engine
-│       └── scope.ts                ScopeGuard comparison (LLM + deterministic)
-└── db/
-    ├── index.ts                    Drizzle / pg pool
-    └── schema.ts                   17 tables + relations
+│   ├── page.tsx                         Public landing page
+│   ├── (auth)/                          signin · signup · forgot · reset
+│   ├── share/[token]/                   No-login Client Clarification & Sign-Off Portal
+│   ├── app/                             Authenticated workspace shell
+│   │   ├── page.tsx                     Workspace Overview & Scope Health
+│   │   ├── projects/                    Projects directory & new brief intake
+│   │   └── projects/[id]/
+│   │       ├── page.tsx                 Client Request & Homework rail
+│   │       ├── evidence/                Requirements & Evidence Ledger
+│   │       ├── graph/                   Dependencies (DependencyBoard)
+│   │       ├── questions/               Open Questions & Share controls
+│   │       ├── brief/                   Project Brief, AI Summary & Red-Team Audit
+│   │       ├── deliverables/            Tasks & Kanban board
+│   │       ├── baseline/                Approved Baseline & version diffs
+│   │       └── scopeguard/              Scope Check, Burn Meter & Client Reply
+│   └── api/                             Next.js Route Handlers
+├── components/
+│   ├── app/                             DependencyBoard, OverviewWorkspace, OverviewChart, ScopeClarityRing
+│   ├── landing/                         Mark logo, hero, interactive chapters
+│   └── ui/                              Design-system primitives
+├── db/
+│   ├── index.ts                         Drizzle + pg pool
+│   └── schema.ts                        PostgreSQL schema
+└── lib/
+    ├── ai/                              provider.ts, extract.ts, scope.ts
+    ├── auth.ts                          scrypt hashing, HTTP-only sessions
+    ├── brief.ts                         Brief section model & Markdown export
+    ├── demo.ts                          Seeded showcase demo workspace
+    └── graph.ts                         Dependency graph builder
 ```
-
-### API surface
-
-```
-POST   /api/auth/signup | signin | signout | forgot | reset
-GET    /api/auth/me                    PATCH /api/account
-GET    /api/projects                   POST   /api/projects
-GET    /api/projects/:id               PATCH  /api/projects/:id   DELETE /api/projects/:id
-POST   /api/projects/:id/analyze
-GET    /api/projects/:id/requirements  POST   /api/projects/:id/requirements
-PATCH  /api/projects/:id/requirements/:rid     DELETE (same)
-GET    /api/projects/:id/questions     POST   /api/projects/:id/questions
-PATCH  /api/projects/:id/questions/:qid       DELETE (same)
-GET    /api/projects/:id/brief         PUT    /api/projects/:id/brief
-GET    /api/projects/:id/graph
-GET    /api/projects/:id/deliverables  POST   /api/projects/:id/deliverables
-PATCH  /api/projects/:id/deliverables/:did    DELETE (same)   # accepts `criteria[]`
-GET    /api/projects/:id/baseline      POST   /api/projects/:id/baseline   (approve)
-GET    /api/projects/:id/scopeguard    POST   /api/projects/:id/scopeguard (compare)
-PATCH  /api/projects/:id/scopeguard/:iid      POST (promote accepted → revision)
-```
-
-Errors are JSON `{ error, detail }` with correct status codes: `400` validation,
-`401` unauthenticated, `404` not found / not owned, `409` expected application state
-(e.g. ScopeGuard without a baseline), `429` rate limited, `500` unexpected.
 
 ---
 
-## Data model
+## Verification & Testing
 
-`users · sessions · password_resets · projects · source_requests · analysis_runs ·
-requirements · decision_nodes · decision_edges · clarification_questions ·
-project_briefs · deliverables · acceptance_criteria · baseline_versions ·
-scope_requests · scope_items · activity_logs`
-
-Key invariants:
-
-- **`source_requests.content` is append-only.** Nothing in the system rewrites it.
-- **`requirements.source_span/start/end`** must satisfy
-  `source.slice(start, end) === source_span`, or the record is stored with
-  `source_span = NULL` and flagged for review.
-- **Provenance is explicit**: `origin ∈ {client, ai, user}`. Editing the substance of a
-  requirement flips it to `user`; merely marking it reviewed does not.
-- **`baseline_versions.snapshot` is immutable.** Approval never overwrites — later
-  approvals create `version + 1`.
-- **Classification is honest**: `missing` items always have `source_span = NULL` and can
-  never be rendered as something the client confirmed.
-- Every query is scoped by `projects.user_id` through the authenticated session.
+- `npx tsc --noEmit` — passes with zero TypeScript errors.
+- `npm run test:workflow` — exercises the end-to-end API workflow (`scripts/verify-workflow.mjs`).
+- `npm run test:brave` — headless browser E2E verification (`scripts/verify-brave-e2e.mjs`).
 
 ---
 
-## Verification performed
+## Roadmap
 
-Run during this session:
-
-- `npx next typegen` — passes
-- `npx tsc --noEmit` — passes
-- `npm run build` — passes (all 44 routes compiled)
-- `npx drizzle-kit push` — schema applied
-- `build_and_start` — preview boots, `/api/health` returns `{"ok":true}`
-- End-to-end API smoke test against the running server: signup → create project →
-  analyze (14 requirements, 12 graph nodes, 10 edges) → requirements → graph →
-  questions → brief — all returned correct payloads.
-
-## Known limitations
-
-- **No SMTP provider is bundled.** Password reset issues a single-use token and logs
-  the link server-side; set `EMAIL_DEV_MODE=true` in development to receive it in the
-  API response. Configure a mail transport for production.
-- **No Google OAuth** — credentials were not available. Email/password is fully
-  implemented.
-- **No RLS policies.** Authentication is application-layer (session cookie →
-  `user_id` filter on every query) because the database is not exposed through Supabase.
-  If you deploy behind Supabase, add matching RLS as defence in depth.
-- **PDF export uses the browser print path** with dedicated `@media print` rules
-  (margins, page breaks, hidden chrome) rather than a headless renderer.
-- **ScopeGuard impact text is derived, not estimated.** It reports linked deliverables
-  and acceptance-criteria counts; it never invents effort, cost or dates.
-
----
-
-## Deployment
-
-1. Provision PostgreSQL and set `DATABASE_URL`.
-2. Run `npx drizzle-kit push` once against the production database.
-3. Set `APP_ORIGIN` to the public URL.
-4. `npm run build && npm start` behind a Node-capable host (Vercel, Render, Railway,
-   Fly, a container). The app needs a server runtime for route handlers — static-only
-   hosts will not work.
-5. Optionally add `OPENAI_API_KEY` or `ANTHROPIC_API_KEY` to switch on the LLM path.
-6. Verify `GET /api/health`.
-
-No deployment URL is claimed here — none was provisioned during this session.
+- **PDF & Docx Branded Exports:** Direct server-side PDF/Docx generation with studio letterhead.
+- **Slack & Email Inbound Sync:** Auto-ingest client replies directly into Scope Check and Open Questions.
+- **Multi-Seat Agency Workspaces:** Team roles, client approval audit trails, and invoice/retainer webhooks.

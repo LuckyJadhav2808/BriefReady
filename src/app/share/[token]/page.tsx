@@ -48,6 +48,12 @@ interface SharedPayload {
     title: string;
     approvedAt: string;
   } | null;
+  clientSignoff?: {
+    version: number;
+    signerName: string;
+    tradeOffChoice: "standard" | "fast_track" | "phased";
+    signedAt: string;
+  } | null;
 }
 
 const PRIORITY_TONE = {
@@ -68,6 +74,8 @@ export default function ClientSharePortalPage() {
   const [checklistDrafts, setChecklistDrafts] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [tradeOffChoice, setTradeOffChoice] = useState<"standard" | "fast_track" | "phased">("standard");
+  const [signerName, setSignerName] = useState("");
 
   const applyPayload = useCallback((res: SharedPayload) => {
     setData(res);
@@ -146,18 +154,32 @@ export default function ClientSharePortalPage() {
       }))
       .filter((c) => c.clientValue.length > 0);
 
-    if (!answers.length && !checklistUpdates.length) {
-      fail("Please enter at least one answer or checklist link/note before submitting.");
+    const hasSignoff = Boolean(data.latestBaseline && signerName.trim().length >= 2);
+
+    if (!answers.length && !checklistUpdates.length && !hasSignoff) {
+      fail("Please enter at least one answer, checklist item, or your sign-off name.");
       return;
     }
 
     setBusy(true);
     try {
-      const res = await api<{ updatedCount: number; checklistUpdatedCount: number }>(
+      const res = await api<{ updatedCount: number; checklistUpdatedCount: number; signedOff?: boolean }>(
         `/api/share/${encodeURIComponent(token)}`,
         {
           method: "POST",
-          json: { answers, checklistUpdates },
+          json: {
+            answers,
+            checklistUpdates,
+            ...(hasSignoff && data.latestBaseline
+              ? {
+                  baselineSignoff: {
+                    version: data.latestBaseline.version,
+                    signerName: signerName.trim(),
+                    tradeOffChoice,
+                  },
+                }
+              : {}),
+          },
         },
       );
       setSubmitted(true);
@@ -379,7 +401,81 @@ export default function ClientSharePortalPage() {
           </section>
         )}
 
-        {(data.questions.length > 0 || (data.checklistItems?.length ?? 0) > 0) && (
+        {data.latestBaseline && (
+          <section className="space-y-4 rounded-2xl border border-rule bg-surface p-5 shadow-[var(--shadow-sm)] sm:p-6">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule pb-3">
+              <div>
+                <h2 className="font-display text-lg font-semibold text-ink">
+                  Delivery Trade-Off &amp; Baseline v{data.latestBaseline.version} Sign-Off
+                </h2>
+                <p className="mt-0.5 text-xs text-ink-3">
+                  Choose your preferred delivery pace and sign off to lock {data.latestBaseline.title}.
+                </p>
+              </div>
+              {data.clientSignoff && (
+                <Badge tone="teal">Signed by {data.clientSignoff.signerName}</Badge>
+              )}
+            </div>
+
+            <div className="grid gap-2.5 sm:grid-cols-3">
+              {(
+                [
+                  {
+                    id: "standard" as const,
+                    title: "Standard Scope",
+                    desc: "Full agreed scope on standard timeline.",
+                  },
+                  {
+                    id: "fast_track" as const,
+                    title: "Fast-Track MVP",
+                    desc: "Core launch features first, extras in v2.",
+                  },
+                  {
+                    id: "phased" as const,
+                    title: "Phased Rollout",
+                    desc: "Milestone-by-milestone delivery & sign-off.",
+                  },
+                ] as const
+              ).map((opt) => {
+                const active = tradeOffChoice === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setTradeOffChoice(opt.id)}
+                    className={`rounded-xl border p-3 text-left transition-all ${
+                      active
+                        ? "border-teal bg-teal-soft/40 ring-1 ring-teal"
+                        : "border-rule bg-bg hover:border-ink-4"
+                    }`}
+                  >
+                    <div className="text-xs font-semibold text-ink">{opt.title}</div>
+                    <div className="mt-1 text-[0.6875rem] leading-snug text-ink-3">
+                      {opt.desc}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div>
+              <label htmlFor="signer-name" className="block text-xs font-medium text-ink-2">
+                Your full name (optional sign-off)
+              </label>
+              <input
+                id="signer-name"
+                type="text"
+                maxLength={120}
+                value={signerName}
+                onChange={(e) => setSignerName(e.target.value)}
+                placeholder="Type your name to confirm Baseline sign-off…"
+                className={`${inputClass} mt-1.5 bg-bg text-sm`}
+              />
+            </div>
+          </section>
+        )}
+
+        {(data.questions.length > 0 || (data.checklistItems?.length ?? 0) > 0 || Boolean(data.latestBaseline)) && (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rule bg-surface p-4 shadow-[var(--shadow-sm)]">
             <span className="flex items-center gap-2 text-xs text-ink-3">
               <ShieldCheck className="h-4 w-4 text-teal" />

@@ -7,21 +7,29 @@ export function ScopeClarityRing({
   missing,
   onAnalyze,
   analyzing = false,
+  embedded = false,
 }: {
   confirmed: number;
   unclear: number;
   missing: number;
   onAnalyze?: () => void;
   analyzing?: boolean;
+  embedded?: boolean;
 }) {
   const total = confirmed + unclear + missing;
   const clarityPct = total > 0 ? Math.round((confirmed / total) * 100) : 0;
 
   if (total === 0) {
     return (
-      <div className="flex flex-col items-start gap-4 rounded-xl border border-dashed border-rule bg-bg/60 p-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-4">
-          <div className="relative h-16 w-16 shrink-0">
+      <div
+        className={
+          embedded
+            ? "flex items-center gap-3.5"
+            : "flex flex-col items-start gap-4 rounded-xl border border-dashed border-rule bg-bg/60 p-4 sm:flex-row sm:items-center sm:justify-between"
+        }
+      >
+        <div className="flex items-center gap-3.5">
+          <div className={`relative shrink-0 ${embedded ? "h-12 w-12" : "h-16 w-16"}`}>
             <svg viewBox="0 0 100 100" className="h-full w-full" aria-hidden>
               <circle
                 cx="50"
@@ -46,7 +54,7 @@ export function ScopeClarityRing({
             </p>
           </div>
         </div>
-        {onAnalyze && (
+        {!embedded && onAnalyze && (
           <Button
             variant="outline"
             disabled={analyzing}
@@ -69,6 +77,92 @@ export function ScopeClarityRing({
   const segMissing = (missing / total) * c;
 
   const readyToLock = missing === 0 && unclear === 0;
+
+  if (embedded) {
+    return (
+      <div className="flex items-center gap-4 min-w-0">
+        <div className="relative h-16 w-16 shrink-0">
+          <svg viewBox="0 0 100 100" className="h-full w-full -rotate-90" aria-hidden>
+            <circle
+              cx="50"
+              cy="50"
+              r={r}
+              fill="none"
+              stroke="var(--surface-2)"
+              strokeWidth="10"
+            />
+            {segConfirmed > 0 && (
+              <circle
+                cx="50"
+                cy="50"
+                r={r}
+                fill="none"
+                stroke="var(--teal)"
+                strokeWidth="10"
+                strokeDasharray={`${segConfirmed} ${c}`}
+                strokeDashoffset={0}
+              />
+            )}
+            {segUnclear > 0 && (
+              <circle
+                cx="50"
+                cy="50"
+                r={r}
+                fill="none"
+                stroke="var(--amber)"
+                strokeWidth="10"
+                strokeDasharray={`${segUnclear} ${c}`}
+                strokeDashoffset={-segConfirmed}
+              />
+            )}
+            {segMissing > 0 && (
+              <circle
+                cx="50"
+                cy="50"
+                r={r}
+                fill="none"
+                stroke="var(--coral)"
+                strokeWidth="10"
+                strokeDasharray={`${segMissing} ${c}`}
+                strokeDashoffset={-(segConfirmed + segUnclear)}
+              />
+            )}
+          </svg>
+          <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
+            <span className="font-display text-sm font-semibold leading-none text-ink">
+              {clarityPct}%
+            </span>
+          </div>
+        </div>
+
+        <div className="min-w-0 space-y-1.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-sm font-semibold text-ink">Scope Clarity</span>
+            <Badge tone={readyToLock ? "teal" : "amber"}>
+              {readyToLock ? "Ready to lock" : "Needs clarification"}
+            </Badge>
+          </div>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-3">
+            <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+              <span className="h-2 w-2 rounded-full bg-teal" />
+              <strong className="font-display font-semibold text-ink">{confirmed}</strong>
+              Confirmed
+            </span>
+            <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+              <span className="h-2 w-2 rounded-full bg-amber" />
+              <strong className="font-display font-semibold text-ink">{unclear}</strong>
+              Unclear
+            </span>
+            <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+              <span className="h-2 w-2 rounded-full bg-coral" />
+              <strong className="font-display font-semibold text-ink">{missing}</strong>
+              Missing
+            </span>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-4 rounded-xl border border-rule/80 bg-bg/60 p-4 sm:flex-row sm:items-center sm:gap-5">

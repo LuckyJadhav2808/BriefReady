@@ -96,22 +96,24 @@ export function ProjectHealthChart({
               dataKey="Confirmed"
               stackId="a"
               fill="var(--teal)"
-              barSize={20}
+              radius={[6, 6, 6, 6]}
+              barSize={16}
               isAnimationActive={false}
             />
             <Bar
               dataKey="Unclear"
               stackId="a"
               fill="var(--amber)"
-              barSize={20}
+              radius={[6, 6, 6, 6]}
+              barSize={16}
               isAnimationActive={false}
             />
             <Bar
               dataKey="Missing"
               stackId="a"
               fill="var(--coral)"
-              radius={[0, 6, 6, 0]}
-              barSize={20}
+              radius={[6, 6, 6, 6]}
+              barSize={16}
               isAnimationActive={false}
             />
           </BarChart>
@@ -206,8 +208,8 @@ export function OverviewChart({ data }: { data: OverviewChartDatum[] }) {
             />
             <Bar
               dataKey="count"
-              radius={[6, 6, 0, 0]}
-              maxBarSize={52}
+              radius={[12, 12, 12, 12]}
+              maxBarSize={36}
               isAnimationActive={false}
             >
               {data.map((entry) => (

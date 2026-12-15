@@ -8,6 +8,7 @@ import { parseAsString, parseAsStringLiteral, useQueryState } from "nuqs";
 import { useDebounce } from "use-debounce";
 import {
   CheckCircle2,
+  ChevronRight,
   FileSearch,
   FolderKanban,
   Kanban,
@@ -584,8 +585,96 @@ export function OverviewWorkspace({
               )}
             </div>
           ) : (
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="space-y-5">
+              {/* "Projects in Progress" Mini Ring Focus Strip */}
+              {filteredProjects.length > 1 && (
+                <div className="rounded-2xl border border-rule bg-surface p-4 shadow-[var(--shadow-sm)]">
+                  <div className="mb-3 flex items-center justify-between">
+                    <span className="text-xs font-semibold uppercase tracking-wider text-ink-4">
+                      Projects in progress
+                    </span>
+                    <span className="mono text-[0.6875rem] text-ink-4">
+                      Scope clarity %
+                    </span>
+                  </div>
+                  <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+                    {filteredProjects.slice(0, 4).map((p, idx) => {
+                      const totalR = p.confirmed + p.unclear + p.missing;
+                      const pct = totalR > 0 ? Math.round((p.confirmed / totalR) * 100) : 0;
+                      const dash = (pct / 100) * 87.96;
+                      const isLead = idx === 0;
+                      return (
+                        <Link
+                          key={`ring-${p.id}`}
+                          href={`/app/projects/${p.id}`}
+                          className={`group flex items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 transition-all ${
+                            isLead
+                              ? "border-teal bg-teal text-bg shadow-[var(--shadow-sm)] hover:opacity-95"
+                              : "border-rule bg-bg text-ink hover:border-teal/50 hover:bg-surface-2/60"
+                          }`}
+                        >
+                          <div className="flex min-w-0 items-center gap-3">
+                            <div className="relative h-9 w-9 shrink-0">
+                              <svg viewBox="0 0 36 36" className="h-full w-full -rotate-90" aria-hidden>
+                                <circle
+                                  cx="18"
+                                  cy="18"
+                                  r="14"
+                                  fill="none"
+                                  stroke={isLead ? "rgba(255,255,255,0.28)" : "var(--surface-2)"}
+                                  strokeWidth="3.5"
+                                />
+                                <circle
+                                  cx="18"
+                                  cy="18"
+                                  r="14"
+                                  fill="none"
+                                  stroke={isLead ? "#ffffff" : "var(--teal)"}
+                                  strokeWidth="3.5"
+                                  strokeLinecap="round"
+                                  strokeDasharray={`${dash} 87.96`}
+                                />
+                              </svg>
+                              <span
+                                className={`mono absolute inset-0 flex items-center justify-center text-[0.5625rem] font-bold ${
+                                  isLead ? "text-bg" : "text-ink"
+                                }`}
+                              >
+                                {pct}%
+                              </span>
+                            </div>
+                            <div className="min-w-0">
+                              <div className="truncate text-xs font-semibold">{p.name}</div>
+                              <div
+                                className={`truncate text-[0.6875rem] ${
+                                  isLead ? "text-bg/80" : "text-ink-3"
+                                }`}
+                              >
+                                {p.unclear + p.missing > 0
+                                  ? `${p.unclear + p.missing} open gaps`
+                                  : p.baselineVersion
+                                    ? `Baseline v${p.baselineVersion}`
+                                    : `${p.reqCount} reqs`}
+                              </div>
+                            </div>
+                          </div>
+                          <ChevronRight
+                            className={`h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5 ${
+                              isLead ? "text-bg/85" : "text-ink-4"
+                            }`}
+                          />
+                        </Link>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {filteredProjects.map((p) => {
+                const totalR = p.confirmed + p.unclear + p.missing;
+                const clarityItemPct =
+                  totalR > 0 ? Math.round((p.confirmed / totalR) * 100) : 0;
                 const statusPill =
                   p.status === "approved"
                     ? "border-teal/30 bg-teal-soft text-teal"
@@ -657,6 +746,22 @@ export function OverviewWorkspace({
                           {p.excerpt}
                         </p>
                       </Link>
+
+                      {/* Scope Clarity Capsule Bar */}
+                      <div className="mt-4 space-y-1.5">
+                        <div className="flex items-center justify-between text-[0.6875rem]">
+                          <span className="font-medium text-ink-3">Scope clarity</span>
+                          <span className="mono font-semibold text-ink">
+                            {clarityItemPct}%
+                          </span>
+                        </div>
+                        <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-2">
+                          <div
+                            className="h-full rounded-full bg-teal transition-all"
+                            style={{ width: `${clarityItemPct}%` }}
+                          />
+                        </div>
+                      </div>
                     </div>
 
                     <div className="mt-4 flex items-center justify-between border-t border-rule pt-3.5 text-xs">
@@ -678,6 +783,7 @@ export function OverviewWorkspace({
                   </article>
                 );
               })}
+              </div>
             </div>
           )}
         </section>

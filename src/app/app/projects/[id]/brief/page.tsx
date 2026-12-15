@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCompletion } from "@ai-sdk/react";
@@ -17,12 +18,14 @@ import {
   FileText,
   HelpCircle,
   Link2,
+  MessageSquarePlus,
   MoreHorizontal,
   PenLine,
   Plus,
   Printer,
   RefreshCw,
   Save,
+  ShieldAlert,
   Sparkles,
   Trash2,
   UserCheck,
@@ -38,7 +41,10 @@ import {
   Spinner,
   useToast,
 } from "@/components/ui";
-import { Markdown } from "@/components/ui/markdown";
+const Markdown = dynamic(
+  () => import("@/components/ui/markdown").then((m) => m.Markdown),
+  { ssr: false },
+);
 import { useProject } from "@/lib/use-project";
 import { useUnsavedGuard } from "@/components/nav";
 import {
@@ -225,10 +231,106 @@ export default function BriefPage() {
     ok("Executive Summary inserted at the top of the brief.");
   };
 
+  const [activeSecId, setActiveSecId] = useState<string>("");
+  const [redTeamLoading, setRedTeamLoading] = useState(false);
+  const [redTeamResult, setRedTeamResult] = useState<{
+    riskLevel: "high" | "moderate" | "low";
+    findings: {
+      id: string;
+      severity: "critical" | "high" | "medium";
+      category: string;
+      clause: string;
+      attack: string;
+      fixSuggestion: string;
+    }[];
+  } | null>(null);
+  const [appliedFindings, setAppliedFindings] = useState<Set<string>>(() => new Set());
+
+  const runRedTeam = async () => {
+    setRedTeamLoading(true);
+    try {
+      const res = await api<{
+        riskLevel: "high" | "moderate" | "low";
+        findings: {
+          id: string;
+          severity: "critical" | "high" | "medium";
+          category: string;
+          clause: string;
+          attack: string;
+          fixSuggestion: string;
+        }[];
+      }>(`/api/projects/${id}/brief/redteam`, { method: "POST", json: {} });
+      setRedTeamResult(res);
+      setAppliedFindings(new Set());
+      ok(`Red-Team found ${res.findings.length} scope loopholes to tighten.`);
+    } catch (e) {
+      fail(e instanceof ClientApiError ? e.message : "Could not run Red-Team audit.");
+    } finally {
+      setRedTeamLoading(false);
+    }
+  };
+
+  const applyRedTeamFix = (f: { id: string; fixSuggestion: string }) => {
+    const targetIdx = sections.findIndex((s) =>
+      /assumption|exclusion|constraint|boundar/i.test(s.title),
+    );
+    const entry = {
+      id: uid("e"),
+      text: f.fixSuggestion,
+      source: "user" as const,
+      requirementId: null,
+    };
+    if (targetIdx >= 0) {
+      const next = sections.map((s, i) =>
+        i === targetIdx ? { ...s, entries: [...s.entries, entry] } : s,
+      );
+      touch(next);
+    } else {
+      const key = uid("sec");
+      touch([
+        ...sections,
+        {
+          id: key,
+          key,
+          title: "Assumptions & exclusions",
+          optional: true,
+          entries: [entry],
+        },
+      ]);
+    }
+    setAppliedFindings((prev) => new Set(prev).add(f.id));
+    ok("Boundary clause added to Brief.");
+  };
+
+  const turnFindingIntoQuestion = async (f: {
+    id: string;
+    severity: string;
+    attack: string;
+    fixSuggestion: string;
+  }) => {
+    try {
+      await api(`/api/projects/${id}/questions`, {
+        method: "POST",
+        json: {
+          question: f.fixSuggestion.slice(0, 390),
+          explanation: f.attack.slice(0, 590),
+          priority: f.severity === "critical" ? "critical" : "high",
+        },
+      });
+      await reload();
+      setAppliedFindings((prev) => new Set(prev).add(f.id));
+      ok("Added to Open Questions.");
+    } catch (e) {
+      fail(e instanceof ClientApiError ? e.message : "Could not create question.");
+    }
+  };
+
   const scrollToSection = (secId: string) => {
+    setActiveSecId(secId);
     const el = document.getElementById(`brief-sec-${secId}`);
     if (el) {
-      el.scrollIntoView({ behavior: "smooth", block: "start" });
+      const top = el.getBoundingClientRect().top + window.scrollY - 188;
+      window.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
     }
   };
 
@@ -261,71 +363,70 @@ export default function BriefPage() {
   const baseline = data.baselines[0];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {node}
 
-      {/* ---------- header ---------- */}
-      <div className="no-print border-b border-rule pb-5">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="label text-ink-4">Project brief</span>
-              <InfoTooltip label="Entries carry provenance: Client-said (traced to the request), AI (generated suggestion to verify), or Note (written or edited by you).">
-                <button
-                  type="button"
-                  aria-label="About brief provenance"
-                  className="inline-flex h-5 w-5 items-center justify-center rounded-full text-ink-4 hover:bg-surface-2 hover:text-ink"
-                >
-                  <HelpCircle className="h-3.5 w-3.5" />
-                </button>
-              </InfoTooltip>
-            </div>
-            <p className="mt-1.5 max-w-2xl text-sm text-ink-3">
-              Refine sections inline with auto-save, audit AI suggestions before baseline
-              approval, or switch to Preview for Markdown &amp; PDF export.
-            </p>
-            <div className="mt-3 flex flex-wrap items-center gap-2.5">
-              <Badge tone={baseline ? "teal" : "neutral"}>
-                {baseline ? `Baseline v${baseline.version}` : "Draft · no baseline"}
-              </Badge>
-              <Badge tone="lavender">{data.project.status}</Badge>
-              <span className="mono text-[0.6875rem] text-ink-4">
-                {savedAt
-                  ? `saved ${new Date(savedAt).toUTCString().slice(17, 25)} UTC`
-                  : "not saved yet"}
+      {/* Single Sticky Document Toolbar (replaces redundant header + 4-row jump pills + duplicate title card) */}
+      <section className="no-print z-10 rounded-2xl border border-rule bg-surface/95 px-4 py-3 shadow-[var(--shadow-sm)] backdrop-blur-md md:sticky md:top-[122px]">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex min-w-0 flex-1 items-center gap-2.5">
+            {preview ? (
+              <span className="truncate font-display text-base font-semibold text-ink sm:text-lg">
+                {title}
               </span>
-              <span
-                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[0.6875rem] font-medium ${
-                  saveState === "error"
-                    ? "bg-coral-soft text-coral"
-                    : saveState === "saved"
-                      ? "bg-teal-soft text-teal"
-                      : saveState === "dirty"
-                        ? "bg-amber-soft text-amber"
-                        : "bg-surface-2 text-ink-3"
-                }`}
-              >
-                {saveState === "saving"
-                  ? "Saving…"
+            ) : (
+              <input
+                value={title}
+                onChange={(e) => {
+                  const nextTitle = e.target.value;
+                  setTitle(nextTitle);
+                  touch(sections, nextTitle);
+                }}
+                aria-label="Brief title"
+                className="min-w-0 flex-1 rounded-lg border border-transparent bg-transparent px-1.5 py-0.5 font-display text-base font-semibold text-ink transition-colors hover:border-rule focus:border-teal focus:outline-none sm:text-lg"
+              />
+            )}
+            <Badge tone={baseline ? "teal" : "neutral"}>
+              {baseline ? `v${baseline.version}` : "Draft"}
+            </Badge>
+            <span
+              title={
+                savedAt
+                  ? `Last saved ${new Date(savedAt).toUTCString()}`
+                  : "Not saved yet"
+              }
+              className={`hidden shrink-0 items-center rounded-full px-2 py-0.5 text-[0.6875rem] font-medium sm:inline-flex ${
+                saveState === "error"
+                  ? "bg-coral-soft text-coral"
                   : saveState === "saved"
-                    ? "Saved"
+                    ? "bg-teal-soft text-teal"
                     : saveState === "dirty"
-                      ? "Unsaved changes"
-                      : saveState === "error"
-                        ? "Save failed"
-                        : "Up to date"}
-              </span>
-            </div>
+                      ? "bg-amber-soft text-amber"
+                      : "bg-surface-2 text-ink-3"
+              }`}
+            >
+              {saveState === "saving"
+                ? "Saving…"
+                : saveState === "saved"
+                  ? "Saved"
+                  : saveState === "dirty"
+                    ? "Unsaved"
+                    : saveState === "error"
+                      ? "Error"
+                      : "Up to date"}
+            </span>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
             {/* Edit / Preview segmented switch */}
-            <div className="inline-flex rounded-full border border-rule bg-surface p-1">
+            <div className="inline-flex rounded-xl border border-rule bg-bg p-0.5">
               <button
                 type="button"
                 onClick={() => setPreview(false)}
-                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
-                  !preview ? "bg-ink text-bg" : "text-ink-3 hover:text-ink"
+                className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium transition-colors ${
+                  !preview
+                    ? "bg-surface text-ink shadow-[var(--shadow-sm)]"
+                    : "text-ink-3 hover:text-ink"
                 }`}
               >
                 <PenLine className="h-3.5 w-3.5" />
@@ -334,8 +435,10 @@ export default function BriefPage() {
               <button
                 type="button"
                 onClick={() => setPreview(true)}
-                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
-                  preview ? "bg-ink text-bg" : "text-ink-3 hover:text-ink"
+                className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium transition-colors ${
+                  preview
+                    ? "bg-surface text-ink shadow-[var(--shadow-sm)]"
+                    : "text-ink-3 hover:text-ink"
                 }`}
               >
                 <Eye className="h-3.5 w-3.5" />
@@ -352,14 +455,28 @@ export default function BriefPage() {
               }}
             >
               <Sparkles className="h-3.5 w-3.5" />
-              {aiSummaryLoading ? "Streaming…" : "AI Summary"}
+              <span className="hidden sm:inline">
+                {aiSummaryLoading ? "Streaming…" : "AI Summary"}
+              </span>
+            </Button>
+
+            <Button
+              variant="outline"
+              disabled={redTeamLoading}
+              onClick={() => void runRedTeam()}
+              title="Stress-test your brief for loopholes and unpriced scope"
+            >
+              <ShieldAlert className="h-3.5 w-3.5 text-coral" />
+              <span className="hidden sm:inline">
+                {redTeamLoading ? "Auditing…" : "Red-Team"}
+              </span>
             </Button>
 
             <DropdownMenu.Root>
               <DropdownMenu.Trigger asChild>
                 <Button variant="outline" aria-label="Export and more actions">
                   <MoreHorizontal className="h-4 w-4" />
-                  <span>Export</span>
+                  <span className="hidden sm:inline">Export</span>
                 </Button>
               </DropdownMenu.Trigger>
               <DropdownMenu.Portal>
@@ -415,85 +532,205 @@ export default function BriefPage() {
           </div>
         </div>
 
-        {/* 4-card interactive provenance KPI filter strip */}
-        <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {(
-            [
-              {
-                key: "all" as const,
-                label: "All Entries",
-                count: stats.total,
-                sub: `${sections.length} sections`,
-                icon: FileText,
-                activeCls: "border-ink bg-surface shadow-[var(--shadow-sm)]",
-                badgeCls: "bg-surface-2 text-ink",
-              },
-              {
-                key: "client" as const,
-                label: "Client-said",
-                count: stats.client,
-                sub: "Traced to request",
-                icon: UserCheck,
-                activeCls: "border-teal bg-teal-soft/50 shadow-[var(--shadow-sm)]",
-                badgeCls: "bg-teal-soft text-teal",
-              },
-              {
-                key: "ai" as const,
-                label: "AI Suggested",
-                count: stats.ai,
-                sub: "Review & verify",
-                icon: Bot,
-                activeCls: "border-lavender bg-lavender-soft/50 shadow-[var(--shadow-sm)]",
-                badgeCls: "bg-lavender-soft text-lavender",
-              },
-              {
-                key: "user" as const,
-                label: "Your Notes",
-                count: stats.user,
-                sub: "Authored by team",
-                icon: PenLine,
-                activeCls: "border-amber bg-amber-soft/50 shadow-[var(--shadow-sm)]",
-                badgeCls: "bg-amber-soft text-amber",
-              },
-            ] as const
-          ).map((card) => {
-            const Icon = card.icon;
-            const active = sourceFilter === card.key;
-            return (
-              <button
-                key={card.key}
-                type="button"
-                onClick={() => setSourceFilter(card.key)}
-                className={`flex flex-col justify-between rounded-2xl border p-4 text-left transition-all ${
-                  active
-                    ? card.activeCls
-                    : "border-rule bg-surface hover:border-ink-4 hover:bg-surface-2/40"
-                }`}
-              >
-                <div className="flex w-full items-center justify-between gap-2">
-                  <span className="text-xs font-semibold uppercase tracking-wider text-ink-3">
-                    {card.label}
-                  </span>
-                  <span
-                    className={`flex h-7 w-7 items-center justify-center rounded-lg ${card.badgeCls}`}
-                  >
-                    <Icon className="h-3.5 w-3.5" />
-                  </span>
-                </div>
-                <div className="mt-3 flex items-baseline justify-between gap-2">
-                  <span className="font-display text-2xl font-semibold text-ink">
-                    {card.count}
-                  </span>
-                  <span className="text-xs text-ink-4">{card.sub}</span>
-                </div>
-              </button>
-            );
-          })}
-        </div>
+        {/* Compact Single-Row Section Jumper + Provenance Filter */}
+        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-rule pt-2.5">
+          <div className="flex flex-wrap items-center gap-2">
+            {!preview && (
+              <>
+                <select
+                  aria-label="Jump to section"
+                  value={activeSecId || (sections[0]?.id ?? "")}
+                  onChange={(e) => scrollToSection(e.target.value)}
+                  className="max-w-[240px] rounded-lg border border-rule bg-bg px-2.5 py-1 text-xs font-medium text-ink focus:border-teal focus:outline-none"
+                >
+                  {sections.map((sec, idx) => {
+                    const count =
+                      sourceFilter === "all"
+                        ? sec.entries.length
+                        : sec.entries.filter((e) => e.source === sourceFilter).length;
+                    return (
+                      <option key={sec.id} value={sec.id}>
+                        {String(idx + 1).padStart(2, "0")} · {sec.title || "Untitled"} ({count})
+                      </option>
+                    );
+                  })}
+                </select>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const key = uid("sec");
+                    const next = [
+                      ...sections,
+                      {
+                        id: key,
+                        key,
+                        title: "New section",
+                        optional: true,
+                        entries: [],
+                      },
+                    ];
+                    touch(next);
+                    setTimeout(() => scrollToSection(key), 60);
+                  }}
+                  className="inline-flex items-center gap-1 rounded-lg border border-dashed border-rule px-2 py-1 text-xs font-medium text-ink-3 transition-colors hover:border-ink-4 hover:text-ink"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  Section
+                </button>
+              </>
+            )}
+          </div>
 
-        {/* Actionable Streaming AI Executive Summary */}
-        {(aiSummary || aiSummaryLoading) && !summaryDismissed && (
-          <div className="mt-5 rounded-2xl border border-teal/35 bg-teal-soft/25 p-5 shadow-[var(--shadow-sm)]">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {(
+              [
+                { key: "all" as const, label: "All", count: stats.total, dot: "" },
+                { key: "client" as const, label: "Client-said", count: stats.client, dot: "bg-teal" },
+                { key: "ai" as const, label: "AI", count: stats.ai, dot: "bg-lavender" },
+                { key: "user" as const, label: "Notes", count: stats.user, dot: "bg-amber" },
+              ] as const
+            ).map((tab) => {
+              const active = sourceFilter === tab.key;
+              return (
+                <button
+                  key={tab.key}
+                  type="button"
+                  onClick={() => setSourceFilter(tab.key)}
+                  className={`inline-flex items-center gap-1.5 rounded-lg border px-2 py-1 text-xs font-medium transition-colors ${
+                    active
+                      ? "border-ink bg-ink text-bg"
+                      : "border-rule bg-bg text-ink-3 hover:border-ink-4 hover:text-ink"
+                  }`}
+                >
+                  {tab.dot && (
+                    <span
+                      className={`h-1.5 w-1.5 rounded-full ${active ? "bg-bg" : tab.dot}`}
+                    />
+                  )}
+                  <span>{tab.label}</span>
+                  <span className={`mono text-[0.6875rem] ${active ? "text-bg/80" : "text-ink-4"}`}>
+                    {tab.count}
+                  </span>
+                </button>
+              );
+            })}
+            <InfoTooltip label="Entries carry provenance: Client-said (traced to the request), AI (generated suggestion to verify), or Notes (written or edited by you).">
+              <button
+                type="button"
+                aria-label="About brief provenance"
+                className="inline-flex h-5 w-5 items-center justify-center rounded-full text-ink-4 hover:bg-surface-2 hover:text-ink"
+              >
+                <HelpCircle className="h-3.5 w-3.5" />
+              </button>
+            </InfoTooltip>
+          </div>
+        </div>
+      </section>
+
+      {/* Red-Team My Brief: Adversarial Scope Stress-Test Panel */}
+      {redTeamResult && (
+        <section className="no-print rounded-2xl border border-coral/35 bg-surface p-5 shadow-[var(--shadow-sm)]">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-rule pb-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <ShieldAlert className="h-4 w-4 text-coral" />
+              <span className="font-display text-base font-semibold text-ink">
+                Red-Team Scope Audit
+              </span>
+              <Badge
+                tone={
+                  redTeamResult.riskLevel === "high"
+                    ? "coral"
+                    : redTeamResult.riskLevel === "moderate"
+                      ? "amber"
+                      : "teal"
+                }
+              >
+                {redTeamResult.riskLevel} loophole risk
+              </Badge>
+            </div>
+            <button
+              type="button"
+              onClick={() => setRedTeamResult(null)}
+              aria-label="Close Red-Team panel"
+              className="rounded-lg p-1 text-ink-3 hover:bg-surface-2 hover:text-ink"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+
+          <ul className="mt-4 space-y-3">
+            {redTeamResult.findings.map((f) => {
+              const resolved = appliedFindings.has(f.id);
+              const borderCls =
+                f.severity === "critical"
+                  ? "border-l-coral"
+                  : f.severity === "high"
+                    ? "border-l-amber"
+                    : "border-l-lavender";
+              return (
+                <li
+                  key={f.id}
+                  className={`rounded-xl border border-rule border-l-4 ${borderCls} bg-bg p-4 ${
+                    resolved ? "opacity-60" : ""
+                  }`}
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <Badge
+                        tone={
+                          f.severity === "critical"
+                            ? "coral"
+                            : f.severity === "high"
+                              ? "amber"
+                              : "lavender"
+                        }
+                      >
+                        {f.severity}
+                      </Badge>
+                      <span className="text-xs font-medium capitalize text-ink-3">
+                        {f.category.replace(/_/g, " ")}
+                      </span>
+                    </div>
+                    {resolved && <Badge tone="teal">Addressed</Badge>}
+                  </div>
+
+                  <div className="mt-2 text-xs font-semibold text-ink">{f.clause}</div>
+                  <p className="mt-1 text-xs leading-relaxed text-ink-3">{f.attack}</p>
+
+                  <div className="mt-2.5 flex flex-col gap-2 rounded-lg border border-rule bg-surface px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between">
+                    <p className="text-xs text-ink-2">
+                      <strong className="font-semibold text-teal">Fix: </strong>
+                      {f.fixSuggestion}
+                    </p>
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      <Button
+                        variant="outline"
+                        disabled={resolved}
+                        onClick={() => applyRedTeamFix(f)}
+                      >
+                        <Plus className="h-3 w-3" />
+                        Add to Brief
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        disabled={resolved}
+                        onClick={() => void turnFindingIntoQuestion(f)}
+                      >
+                        <MessageSquarePlus className="h-3 w-3" />
+                        Ask client
+                      </Button>
+                    </div>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
+
+      {/* Actionable Streaming AI Executive Summary */}
+      {(aiSummary || aiSummaryLoading) && !summaryDismissed && (
+        <div className="no-print rounded-2xl border border-teal/35 bg-teal-soft/25 p-5 shadow-[var(--shadow-sm)]">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <Sparkles className="h-4 w-4 text-teal" />
@@ -530,115 +767,37 @@ export default function BriefPage() {
             <Markdown content={aiSummary || "Generating executive summary…"} />
           </div>
         )}
-      </div>
 
-      {/* ---------- document workspace ---------- */}
-      <div className={preview ? "" : "flex flex-col gap-6 lg:flex-row lg:items-start"}>
-        {/* Sticky section outline (Edit mode only) */}
-        {!preview && (
-          <aside className="no-print w-full shrink-0 rounded-2xl border border-rule bg-surface p-4 shadow-[var(--shadow-sm)] lg:sticky lg:top-6 lg:w-60">
-            <div className="flex items-center justify-between">
-              <span className="label text-ink-4">Outline</span>
-              <span className="mono text-[0.6875rem] text-ink-4">
-                {sections.length} sec
-              </span>
-            </div>
-            <nav className="mt-3 space-y-1">
-              {sections.map((sec, idx) => {
-                const count =
-                  sourceFilter === "all"
-                    ? sec.entries.length
-                    : sec.entries.filter((e) => e.source === sourceFilter).length;
-                return (
-                  <button
-                    key={sec.id}
-                    type="button"
-                    onClick={() => scrollToSection(sec.id)}
-                    className="flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-1.5 text-left text-xs font-medium text-ink-2 transition-colors hover:bg-surface-2 hover:text-ink"
-                  >
-                    <span className="truncate">
-                      <span className="mr-1.5 font-mono text-[0.6875rem] text-ink-4">
-                        {String(idx + 1).padStart(2, "0")}
-                      </span>
-                      {sec.title || "Untitled"}
-                    </span>
-                    <span className="shrink-0 rounded-full bg-surface-2 px-1.5 py-0.5 font-mono text-[0.625rem] text-ink-4">
-                      {count}
-                    </span>
-                  </button>
-                );
-              })}
-            </nav>
-            <button
-              type="button"
-              onClick={() => {
-                const key = uid("sec");
-                const next = [
-                  ...sections,
-                  {
-                    id: key,
-                    key,
-                    title: "New section",
-                    optional: true,
-                    entries: [],
-                  },
-                ];
-                touch(next);
-              }}
-              className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-rule py-2 text-xs font-medium text-ink-3 transition-colors hover:border-ink-4 hover:text-ink"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              Add section
-            </button>
-          </aside>
-        )}
-
-        {/* Main document / section cards */}
+      {/* ---------- document workspace (full-width, no redundant cards) ---------- */}
+      <div className="space-y-4">
+        {/* Main document / section cards (100% width) */}
         <div
           ref={printRef}
-          className={`min-w-0 flex-1 ${preview ? "print-doc mx-auto max-w-3xl" : "space-y-5"}`}
+          className={`min-w-0 ${preview ? "print-doc mx-auto max-w-3xl" : "space-y-4"}`}
         >
-          {/* Document Title Block */}
-          <div
-            className={
-              preview
-                ? "mb-8"
-                : "rounded-2xl border border-rule bg-surface p-6 shadow-[var(--shadow-sm)]"
-            }
-          >
-            {preview ? (
+          {/* Document Title Block (Preview / Print only — Edit title lives in the sticky toolbar above) */}
+          {preview ? (
+            <div className="mb-8">
               <h1 className="font-display text-[clamp(2rem,4vw,3rem)] font-semibold leading-[1.03] tracking-[-0.02em]">
                 {title}
               </h1>
-            ) : (
-              <>
-                <h1 className="print-only font-display text-3xl font-semibold leading-tight tracking-[-0.02em] text-ink">
-                  {title}
-                </h1>
-                <input
-                  value={title}
-                  onChange={(e) => {
-                    const nextTitle = e.target.value;
-                    setTitle(nextTitle);
-                    touch(sections, nextTitle);
-                  }}
-                  aria-label="Brief title"
-                  className="no-print w-full rounded-lg border border-transparent bg-transparent px-1 py-0.5 font-display text-[clamp(1.75rem,3.4vw,2.5rem)] font-semibold leading-[1.05] tracking-[-0.02em] text-ink transition-colors hover:border-rule focus:border-teal focus:outline-none"
-                />
-              </>
-            )}
-            <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-[0.6875rem] uppercase tracking-[0.1em] text-ink-4">
-              <span>{data.project.name}</span>
-              <span>version {baseline?.version ?? 1}</span>
-              <span>{data.project.status}</span>
-              <span>
-                baseline{" "}
-                {baseline
-                  ? `approved ${new Date(baseline.approvedAt).toISOString().slice(0, 10)}`
-                  : "not approved"}
-              </span>
+              <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-[0.6875rem] uppercase tracking-[0.1em] text-ink-4">
+                <span>{data.project.name}</span>
+                <span>version {baseline?.version ?? 1}</span>
+                <span>{data.project.status}</span>
+                <span>
+                  baseline{" "}
+                  {baseline
+                    ? `approved ${new Date(baseline.approvedAt).toISOString().slice(0, 10)}`
+                    : "not approved"}
+                </span>
+              </div>
             </div>
-          </div>
+          ) : (
+            <h1 className="print-only font-display text-3xl font-semibold leading-tight tracking-[-0.02em] text-ink">
+              {title}
+            </h1>
+          )}
 
           {sourceFilter !== "all" && !preview && (
             <div className="no-print flex items-center justify-between rounded-xl border border-rule bg-surface-2/60 px-4 py-2.5 text-xs text-ink-2">
@@ -672,8 +831,12 @@ export default function BriefPage() {
                 key={sec.id}
                 className={
                   preview
-                    ? "print-break mb-10 border-t border-rule pt-5"
-                    : "rounded-2xl border border-rule bg-surface p-6 shadow-[var(--shadow-sm)]"
+                    ? "print-break mb-10 scroll-mt-44 border-t border-rule pt-5"
+                    : `scroll-mt-48 rounded-2xl border bg-surface transition-colors ${
+                        sec.entries.length === 0 ? "px-5 py-3.5" : "p-5"
+                      } shadow-[var(--shadow-sm)] ${
+                        activeSecId === sec.id ? "border-teal/60 ring-1 ring-teal/20" : "border-rule"
+                      }`
                 }
               >
                 <div className="flex flex-wrap items-center justify-between gap-3">
@@ -741,13 +904,13 @@ export default function BriefPage() {
                 </div>
 
                 {visibleEntries.length === 0 ? (
-                  <p className="mt-4 text-sm italic text-ink-4">
+                  <p className="mt-2 text-xs text-ink-4">
                     {sec.entries.length === 0
-                      ? `No entries yet.${!preview ? " Add one below." : ""}`
+                      ? `No entries yet.${!preview ? " Use + Add entry below to write one." : ""}`
                       : "No entries match the active provenance filter in this section."}
                   </p>
                 ) : (
-                  <ul className="mt-4 space-y-3">
+                  <ul className="mt-3 divide-y divide-rule/50">
                     {visibleEntries.map(({ entry, ei }) => {
                       const linkedReqTitle = entry.requirementId
                         ? reqTitleMap.get(entry.requirementId)
@@ -757,8 +920,8 @@ export default function BriefPage() {
                           key={entry.id}
                           className={
                             preview
-                              ? "grid grid-cols-[auto_1fr] gap-3"
-                              : "rounded-xl border border-rule/80 bg-surface-2/35 p-3 transition-colors focus-within:border-teal/50 focus-within:bg-surface"
+                              ? "grid grid-cols-[auto_1fr] gap-3 py-2"
+                              : "group py-2.5 first:pt-1 last:pb-1"
                           }
                         >
                           {preview ? (
@@ -788,35 +951,61 @@ export default function BriefPage() {
                                   <Markdown content={entry.text} />
                                 </div>
                               </div>
-                              <div className="no-print space-y-2">
-                              <div className="flex flex-wrap items-center justify-between gap-2">
-                                <div className="flex flex-wrap items-center gap-2">
-                                  <span
-                                    className={`inline-flex h-fit shrink-0 items-center rounded-md border px-2 py-0.5 text-[0.625rem] font-bold uppercase tracking-[0.08em] ${
-                                      SOURCE_META[entry.source].className
-                                    }`}
-                                    title={
-                                      entry.source === "client"
-                                        ? "Quoted from the original client request"
-                                        : entry.source === "ai"
-                                          ? "Generated by the analysis engine — not a client statement"
-                                          : "Written or edited by you"
-                                    }
-                                  >
-                                    {SOURCE_META[entry.source].label}
-                                  </span>
+                              <div className="no-print flex items-start gap-3 rounded-xl px-2 py-1.5 transition-colors hover:bg-surface-2/45 focus-within:bg-surface-2/55">
+                                <span
+                                  className={`mt-1.5 inline-flex h-fit shrink-0 items-center rounded-md border px-1.5 py-0.5 text-[0.5625rem] font-bold uppercase tracking-[0.08em] ${
+                                    SOURCE_META[entry.source].className
+                                  }`}
+                                  title={
+                                    entry.source === "client"
+                                      ? "Quoted from the original client request"
+                                      : entry.source === "ai"
+                                        ? "Generated by the analysis engine — click Verify once reviewed"
+                                        : "Written or edited by you"
+                                  }
+                                >
+                                  {SOURCE_META[entry.source].label}
+                                </span>
+
+                                <div className="min-w-0 flex-1">
+                                  <textarea
+                                    rows={Math.max(1, Math.ceil(entry.text.length / 95))}
+                                    value={entry.text}
+                                    aria-label="Brief entry"
+                                    placeholder="Write a scope statement, constraint, or note…"
+                                    onChange={(e) => {
+                                      const next = sections.map((s, i) =>
+                                        i === si
+                                          ? {
+                                              ...s,
+                                              entries: s.entries.map((en, j) =>
+                                                j === ei
+                                                  ? {
+                                                      ...en,
+                                                      text: e.target.value,
+                                                      source: "user" as const,
+                                                    }
+                                                  : en,
+                                              ),
+                                            }
+                                          : s,
+                                      );
+                                      touch(next);
+                                    }}
+                                    className="w-full resize-none rounded-lg bg-transparent px-1 py-0.5 text-[0.9375rem] leading-relaxed text-ink focus:outline-none"
+                                  />
                                   {linkedReqTitle && (
                                     <Link
                                       href={`/app/projects/${id}/evidence`}
-                                      className="inline-flex items-center gap-1 rounded-full border border-rule bg-surface px-2 py-0.5 text-[0.6875rem] font-medium text-ink-3 hover:border-teal hover:text-teal"
+                                      className="mt-1 inline-flex items-center gap-1 text-[0.6875rem] font-medium text-ink-4 hover:text-teal"
                                     >
                                       <Link2 className="h-3 w-3 text-teal" />
-                                      {linkedReqTitle}
+                                      <span className="truncate">{linkedReqTitle}</span>
                                     </Link>
                                   )}
                                 </div>
 
-                                <div className="flex items-center gap-1 no-print">
+                                <div className="flex shrink-0 items-center gap-1 pt-0.5">
                                   {entry.source === "ai" && (
                                     <button
                                       type="button"
@@ -843,84 +1032,58 @@ export default function BriefPage() {
                                       Verify
                                     </button>
                                   )}
-                                  <IconBtn
-                                    label="Move entry up"
-                                    disabled={ei === 0}
-                                    onClick={() => {
-                                      const next = sections.map((s, i) => {
-                                        if (i !== si) return s;
-                                        const en = [...s.entries];
-                                        [en[ei - 1], en[ei]] = [en[ei], en[ei - 1]];
-                                        return { ...s, entries: en };
-                                      });
-                                      touch(next);
-                                    }}
-                                  >
-                                    <ArrowUp className="h-3 w-3" />
-                                  </IconBtn>
-                                  <IconBtn
-                                    label="Move entry down"
-                                    disabled={ei === sec.entries.length - 1}
-                                    onClick={() => {
-                                      const next = sections.map((s, i) => {
-                                        if (i !== si) return s;
-                                        const en = [...s.entries];
-                                        [en[ei + 1], en[ei]] = [en[ei], en[ei + 1]];
-                                        return { ...s, entries: en };
-                                      });
-                                      touch(next);
-                                    }}
-                                  >
-                                    <ArrowDown className="h-3 w-3" />
-                                  </IconBtn>
-                                  <IconBtn
-                                    label="Delete entry"
-                                    tone="danger"
-                                    onClick={() => {
-                                      const next = sections.map((s, i) =>
-                                        i === si
-                                          ? {
-                                              ...s,
-                                              entries: s.entries.filter(
-                                                (_, j) => j !== ei,
-                                              ),
-                                            }
-                                          : s,
-                                      );
-                                      touch(next);
-                                    }}
-                                  >
-                                    <Trash2 className="h-3 w-3" />
-                                  </IconBtn>
+                                  <div className="flex items-center gap-0.5 opacity-100 transition-opacity sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
+                                    <IconBtn
+                                      label="Move entry up"
+                                      disabled={ei === 0}
+                                      onClick={() => {
+                                        const next = sections.map((s, i) => {
+                                          if (i !== si) return s;
+                                          const en = [...s.entries];
+                                          [en[ei - 1], en[ei]] = [en[ei], en[ei - 1]];
+                                          return { ...s, entries: en };
+                                        });
+                                        touch(next);
+                                      }}
+                                    >
+                                      <ArrowUp className="h-3 w-3" />
+                                    </IconBtn>
+                                    <IconBtn
+                                      label="Move entry down"
+                                      disabled={ei === sec.entries.length - 1}
+                                      onClick={() => {
+                                        const next = sections.map((s, i) => {
+                                          if (i !== si) return s;
+                                          const en = [...s.entries];
+                                          [en[ei + 1], en[ei]] = [en[ei], en[ei + 1]];
+                                          return { ...s, entries: en };
+                                        });
+                                        touch(next);
+                                      }}
+                                    >
+                                      <ArrowDown className="h-3 w-3" />
+                                    </IconBtn>
+                                    <IconBtn
+                                      label="Delete entry"
+                                      tone="danger"
+                                      onClick={() => {
+                                        const next = sections.map((s, i) =>
+                                          i === si
+                                            ? {
+                                                ...s,
+                                                entries: s.entries.filter(
+                                                  (_, j) => j !== ei,
+                                                ),
+                                              }
+                                            : s,
+                                        );
+                                        touch(next);
+                                      }}
+                                    >
+                                      <Trash2 className="h-3 w-3" />
+                                    </IconBtn>
+                                  </div>
                                 </div>
-                              </div>
-
-                              <textarea
-                                rows={Math.max(2, Math.ceil(entry.text.length / 88))}
-                                value={entry.text}
-                                aria-label="Brief entry"
-                                placeholder="Write a scope statement, constraint, or note…"
-                                onChange={(e) => {
-                                  const next = sections.map((s, i) =>
-                                    i === si
-                                      ? {
-                                          ...s,
-                                          entries: s.entries.map((en, j) =>
-                                            j === ei
-                                              ? {
-                                                  ...en,
-                                                  text: e.target.value,
-                                                  source: "user" as const,
-                                                }
-                                              : en,
-                                          ),
-                                        }
-                                      : s,
-                                  );
-                                  touch(next);
-                                }}
-                                className="w-full resize-none rounded-lg bg-transparent px-1 py-0.5 text-[0.9375rem] leading-relaxed text-ink focus:outline-none"
-                              />
                               </div>
                             </>
                           )}

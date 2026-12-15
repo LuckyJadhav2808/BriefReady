@@ -1,9 +1,19 @@
 "use client";
 
 import { useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useReactToPrint } from "react-to-print";
+import {
+  ArrowRight,
+  CheckCircle2,
+  FileText,
+  History,
+  Lock,
+  Printer,
+  ShieldCheck,
+} from "lucide-react";
 import { api, ClientApiError } from "@/lib/client";
 import {
   Badge,
@@ -15,7 +25,10 @@ import {
   textareaClass,
   useToast,
 } from "@/components/ui";
-import { DiffView } from "@/components/ui/diff-view";
+const DiffView = dynamic(
+  () => import("@/components/ui/diff-view").then((m) => m.DiffView),
+  { ssr: false },
+);
 import { useProject } from "@/lib/use-project";
 
 export default function BaselinePage() {
@@ -70,135 +83,199 @@ export default function BaselinePage() {
   };
 
   return (
-    <div ref={printRef}>
+    <div ref={printRef} className="space-y-5">
       {node}
 
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-rule pb-5">
-        <div>
-          <div className="label text-ink-4">Approved baseline &amp; version history</div>
-          <h1 className="mt-2 font-display text-2xl font-semibold tracking-tight text-ink">
-            {latest ? `Baseline v${latest.version} approved` : "Nothing approved yet"}
-          </h1>
-          <p className="mt-1 text-sm text-ink-3">
-            Lock an immutable snapshot of your brief and deliverables to unlock Scope Check and inspect version diffs below.
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button variant="outline" onClick={() => handlePrint()} className="no-print">
-            Print / PDF
-          </Button>
-          <Badge tone={latest ? "teal" : "amber"}>
-            {latest ? "Immutable" : "Approval pending"}
-          </Badge>
-        </div>
-      </div>
-
-      <div className="mt-8 space-y-8">
-        {/* 1. Primary: pre-approval review & approve action */}
-        <section className="rounded-2xl border border-rule bg-surface p-6">
-          <h2 className="border-b border-rule pb-3 font-display text-xl text-ink">
-            Pre-approval review
-          </h2>
-
-          <div className="mt-5 grid gap-3 sm:grid-cols-3">
-            {[
-              ["Confirmed", confirmed.length, "border-teal/30 bg-teal-soft text-teal"],
-              ["Unclear", unclear.length, "border-amber/30 bg-amber-soft text-amber"],
-              ["Missing", missing.length, "border-coral/30 bg-coral-soft text-coral"],
-            ].map(([l, v, cls]) => (
-              <div key={l as string} className={`rounded-2xl border px-5 py-4 ${cls}`}>
-                <div className="font-display text-3xl font-semibold leading-none">
-                  {v as number}
-                </div>
-                <div className="label mt-2 text-ink-2">{l as string}</div>
-              </div>
-            ))}
-          </div>
-
-          <ReviewBlock
-            title="Project brief"
-            count={(brief?.sections as unknown[])?.length ?? 0}
-            unit="sections"
-            href={`/app/projects/${id}/brief`}
-          />
-          <ReviewBlock
-            title="Confirmed requirements"
-            count={confirmed.length}
-            unit="items"
-            href={`/app/projects/${id}/evidence`}
-          />
-          <ReviewBlock
-            title="Unclear requirements"
-            count={unclear.length}
-            unit="items"
-            href={`/app/projects/${id}/evidence`}
-            tone="amber"
-          />
-          <ReviewBlock
-            title="Missing information"
-            count={missing.length}
-            unit="items"
-            href={`/app/projects/${id}/evidence`}
-            tone="coral"
-          />
-          <ReviewBlock
-            title="Deliverables"
-            count={deliverables.length}
-            unit={`· ${criteria.length} acceptance criteria`}
-            href={`/app/projects/${id}/deliverables`}
-          />
-          <ReviewBlock
-            title="Open clarification questions"
-            count={openQuestions.length}
-            unit="open"
-            href={`/app/projects/${id}/questions`}
-            tone={openQuestions.length ? "lavender" : "teal"}
-          />
-
-          <div className="mt-6 border border-rule bg-surface p-5">
-            <div className="label text-ink-4">Original client request</div>
-            {source ? (
-              <p className="mt-3 max-h-40 overflow-y-auto whitespace-pre-wrap font-mono text-xs leading-relaxed text-ink-3">
-                {source.content}
-              </p>
-            ) : (
-              <p className="mt-3 text-sm text-coral">
-                No source request on file — approval is blocked.
-              </p>
-            )}
-            <p className="mt-3 text-[0.6875rem] text-ink-4">
-              This text is copied into every baseline snapshot and is never
-              modified.
+      {/* Unified Compact Header */}
+      <section className="no-print rounded-2xl border border-rule bg-surface px-4 py-4 shadow-[var(--shadow-sm)] sm:px-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="font-display text-xl font-semibold tracking-tight text-ink sm:text-2xl">
+                Approved Baseline
+              </h1>
+              <Badge tone={latest ? "teal" : "amber"}>
+                {latest ? `v${latest.version} Locked` : "Pending approval"}
+              </Badge>
+            </div>
+            <p className="mt-0.5 text-xs text-ink-3 sm:text-sm">
+              {latest
+                ? "Your immutable reference snapshot is locked. Run Scope Check on new client requests or lock a new revision."
+                : "Review scope readiness below and lock an immutable snapshot to unlock Scope Check."}
             </p>
           </div>
 
-          <div className="mt-6 flex flex-wrap gap-3">
-            <Button onClick={() => setConfirming(true)} disabled={!brief || !source}>
-              Approve and lock baseline
+          <div className="flex flex-wrap items-center gap-2">
+            <Button variant="outline" onClick={() => handlePrint()}>
+              <Printer className="h-3.5 w-3.5" />
+              <span>Print / PDF</span>
             </Button>
-            <Link href={`/app/projects/${id}/brief`}>
-              <Button variant="outline">Edit the brief first</Button>
+            {latest && (
+              <Link href={`/app/projects/${id}/scopeguard`}>
+                <Button variant="outline">
+                  <ShieldCheck className="h-3.5 w-3.5 text-teal" />
+                  <span>Scope Check</span>
+                </Button>
+              </Link>
+            )}
+            <Button onClick={() => setConfirming(true)} disabled={!brief || !source}>
+              <Lock className="h-3.5 w-3.5" />
+              <span>{latest ? `Lock v${latest.version + 1}` : "Approve & lock"}</span>
+            </Button>
+          </div>
+        </div>
+      </section>
+
+      {/* Clean 2-Column Workspace: Readiness Checklist (Left) + Version History (Right) */}
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:items-start">
+        {/* Left: Readiness & Snapshot Contents (zero duplicate rows) */}
+        <section className="min-w-0 rounded-2xl border border-rule bg-surface p-5 shadow-[var(--shadow-sm)] sm:p-6">
+          <div className="flex items-center justify-between border-b border-rule pb-3">
+            <div className="flex items-center gap-2">
+              <CheckCircle2 className="h-4 w-4 text-teal" />
+              <h2 className="font-display text-base font-semibold text-ink sm:text-lg">
+                Snapshot readiness
+              </h2>
+            </div>
+            <span className="text-xs text-ink-4">Click any tile to resolve</span>
+          </div>
+
+          {/* 4 Clickable Readiness Tiles */}
+          <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <Link
+              href={`/app/projects/${id}/evidence?status=confirmed`}
+              className="rounded-xl border border-teal/30 bg-teal-soft/50 p-3.5 transition-colors hover:border-teal"
+            >
+              <div className="font-display text-2xl font-semibold text-teal">
+                {confirmed.length}
+              </div>
+              <div className="mt-1 text-xs font-semibold text-ink">Confirmed</div>
+              <div className="text-[0.6875rem] text-ink-3">Locked scope</div>
+            </Link>
+            <Link
+              href={`/app/projects/${id}/evidence?status=unclear`}
+              className="rounded-xl border border-amber/30 bg-amber-soft/50 p-3.5 transition-colors hover:border-amber"
+            >
+              <div className="font-display text-2xl font-semibold text-amber">
+                {unclear.length}
+              </div>
+              <div className="mt-1 text-xs font-semibold text-ink">Unclear</div>
+              <div className="text-[0.6875rem] text-ink-3">Needs clarity</div>
+            </Link>
+            <Link
+              href={`/app/projects/${id}/evidence?status=missing`}
+              className="rounded-xl border border-coral/30 bg-coral-soft/50 p-3.5 transition-colors hover:border-coral"
+            >
+              <div className="font-display text-2xl font-semibold text-coral">
+                {missing.length}
+              </div>
+              <div className="mt-1 text-xs font-semibold text-ink">Missing</div>
+              <div className="text-[0.6875rem] text-ink-3">Absent gaps</div>
+            </Link>
+            <Link
+              href={`/app/projects/${id}/questions`}
+              className={`rounded-xl border p-3.5 transition-colors ${
+                openQuestions.length > 0
+                  ? "border-lavender/35 bg-lavender-soft/50 hover:border-lavender"
+                  : "border-teal/30 bg-teal-soft/50 hover:border-teal"
+              }`}
+            >
+              <div
+                className={`font-display text-2xl font-semibold ${
+                  openQuestions.length > 0 ? "text-lavender" : "text-teal"
+                }`}
+              >
+                {openQuestions.length}
+              </div>
+              <div className="mt-1 text-xs font-semibold text-ink">Open Qs</div>
+              <div className="text-[0.6875rem] text-ink-3">
+                {openQuestions.length > 0 ? "Awaiting client" : "All answered"}
+              </div>
             </Link>
           </div>
+
+          {/* Included Artifacts */}
+          <div className="mt-4 divide-y divide-rule rounded-xl border border-rule bg-bg">
+            <Link
+              href={`/app/projects/${id}/brief`}
+              className="group flex items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-surface-2/60"
+            >
+              <div className="flex items-center gap-2.5">
+                <FileText className="h-4 w-4 text-ink-4 group-hover:text-teal" />
+                <span className="text-sm font-medium text-ink">Project Brief</span>
+              </div>
+              <div className="flex items-center gap-2 text-xs text-ink-3">
+                <span className="mono">{(brief?.sections as unknown[])?.length ?? 0} sections</span>
+                <ArrowRight className="h-3.5 w-3.5 text-ink-4 group-hover:text-teal" />
+              </div>
+            </Link>
+            <Link
+              href={`/app/projects/${id}/deliverables`}
+              className="group flex items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-surface-2/60"
+            >
+              <div className="flex items-center gap-2.5">
+                <CheckCircle2 className="h-4 w-4 text-ink-4 group-hover:text-teal" />
+                <span className="text-sm font-medium text-ink">Deliverables &amp; Criteria</span>
+              </div>
+              <div className="flex items-center gap-2 text-xs text-ink-3">
+                <span className="mono">
+                  {deliverables.length} items · {criteria.length} criteria
+                </span>
+                <ArrowRight className="h-3.5 w-3.5 text-ink-4 group-hover:text-teal" />
+              </div>
+            </Link>
+          </div>
+
+          {/* Collapsible Original Request Reference */}
+          <details className="mt-4 rounded-xl border border-rule bg-bg">
+            <summary className="cursor-pointer px-4 py-2.5 text-xs font-medium text-ink-3 hover:text-ink">
+              Original client request {source ? `(${source.content.length} chars · locked in snapshot)` : "(missing)"}
+            </summary>
+            <div className="border-t border-rule px-4 py-3">
+              {source ? (
+                <p className="max-h-40 overflow-y-auto whitespace-pre-wrap font-mono text-xs leading-relaxed text-ink-3">
+                  {source.content}
+                </p>
+              ) : (
+                <p className="text-xs text-coral">
+                  No source request on file — approval is blocked.
+                </p>
+              )}
+            </div>
+          </details>
+
           {!brief && (
-            <p className="mt-3 text-sm text-coral">
-              There is no brief to approve yet. Run the analysis first.
+            <p className="mt-3 text-xs text-coral">
+              No brief generated yet. Run analysis in Requirements before locking a baseline.
             </p>
           )}
         </section>
 
-        {/* 2. Secondary: version history & snapshot diffs */}
-        <section className="rounded-2xl border border-rule bg-surface p-6">
-          <h2 className="border-b border-rule pb-3 font-display text-xl text-ink">
-            Version history
-          </h2>
+        {/* Right: Version History & Snapshot Diffs */}
+        <section className="min-w-0 rounded-2xl border border-rule bg-surface p-5 shadow-[var(--shadow-sm)] sm:p-6">
+          <div className="flex items-center justify-between border-b border-rule pb-3">
+            <div className="flex items-center gap-2">
+              <History className="h-4 w-4 text-lavender" />
+              <h2 className="font-display text-base font-semibold text-ink sm:text-lg">
+                Version history
+              </h2>
+            </div>
+            <span className="mono text-xs text-ink-4">
+              {baselines.length} {baselines.length === 1 ? "snapshot" : "snapshots"}
+            </span>
+          </div>
+
           {baselines.length === 0 ? (
-            <p className="mt-4 text-sm leading-relaxed text-ink-3">
-              Once approved, each baseline is written as an immutable snapshot —
-              brief, requirements, deliverables, criteria, open questions and the
-              original request. Later changes create a new revision instead of
-              editing this one.
-            </p>
+            <div className="mt-4 space-y-4">
+              <p className="text-xs leading-relaxed text-ink-3 sm:text-sm">
+                No baseline locked yet. Locking creates a permanent, timestamped record of your brief, requirements, deliverables, and original request.
+              </p>
+              <ul className="space-y-1.5 rounded-xl border border-rule bg-bg p-4 text-xs text-ink-3">
+                <li>• Freezes scope as your reference contract</li>
+                <li>• Unlocks Scope Check to detect client scope creep</li>
+                <li>• Future changes create v2 instead of overwriting v1</li>
+              </ul>
+            </div>
           ) : (
             <ul className="mt-4 space-y-4">
               {(
@@ -217,47 +294,36 @@ export default function BaselinePage() {
               ).map((b) => (
                 <li key={b.id} className="border-l-2 border-teal pl-4">
                   <div className="flex items-baseline justify-between gap-3">
-                    <span className="font-display text-lg text-ink">v{b.version}</span>
-                    <span className="mono text-[0.625rem] text-ink-4">
+                    <span className="font-display text-base font-semibold text-ink">
+                      v{b.version}
+                    </span>
+                    <span className="mono text-[0.6875rem] text-ink-4">
                       {new Date(b.approvedAt).toISOString().slice(0, 16).replace("T", " ")}
                     </span>
                   </div>
-                  <div className="mt-1 text-sm text-ink-3">{b.title}</div>
+                  <div className="mt-0.5 text-xs font-medium text-ink-2">{b.title}</div>
                   {b.note && (
                     <div className="mt-1 text-xs italic text-ink-4">“{b.note}”</div>
                   )}
                   <div className="mt-2 flex items-center gap-3">
-                    <span className="label text-teal">Locked</span>
+                    <Badge tone="teal">Locked</Badge>
                     <button
                       type="button"
                       onClick={() =>
                         setInspectedVersion(inspectedVersion === b.version ? null : b.version)
                       }
-                      className="text-[0.625rem] font-bold uppercase tracking-[0.12em] text-ink-3 underline underline-offset-4 hover:text-teal"
+                      className="text-xs font-semibold text-ink-3 underline underline-offset-4 hover:text-teal"
                     >
-                      {inspectedVersion === b.version ? "Hide snapshot" : "Inspect"}
+                      {inspectedVersion === b.version ? "Hide diff" : "Inspect diff"}
                     </button>
                   </div>
                   {inspectedVersion === b.version && b.snapshot && (
-                    <div className="mt-3 space-y-2 border border-rule bg-surface p-3 text-xs text-ink-3">
-                      <div className="mono text-[0.625rem] text-ink-4">
+                    <div className="mt-3 space-y-2 rounded-xl border border-rule bg-bg p-3 text-xs text-ink-3">
+                      <div className="mono text-[0.6875rem] text-ink-4">
                         {(b.snapshot.requirements ?? []).length} requirements ·{" "}
                         {(b.snapshot.deliverables ?? []).length} deliverables ·{" "}
                         {(b.snapshot.openQuestions ?? []).length} open questions
                       </div>
-                      {(b.snapshot.requirements ?? []).slice(0, 5).map((r) => (
-                        <div key={r.id} className="truncate">
-                          <span className="mono text-[0.625rem] uppercase text-ink-4">
-                            [{r.classification}]{" "}
-                          </span>
-                          {r.title}
-                        </div>
-                      ))}
-                      {(b.snapshot.requirements ?? []).length > 5 && (
-                        <div className="text-[0.6875rem] text-ink-4">
-                          + {(b.snapshot.requirements ?? []).length - 5} more requirements
-                        </div>
-                      )}
                       <DiffView
                         beforeLabel={`v${b.version} snapshot`}
                         afterLabel="Current live workspace"
@@ -278,16 +344,6 @@ export default function BaselinePage() {
               ))}
             </ul>
           )}
-
-          <div className="mt-8 border-t border-rule pt-5">
-            <div className="label text-ink-4">What approval does</div>
-            <ul className="mt-3 grid gap-2 text-[0.8125rem] leading-relaxed text-ink-3 sm:grid-cols-2">
-              <li>• Freezes the brief, requirements and deliverables.</li>
-              <li>• Unlocks ScopeGuard for this project.</li>
-              <li>• Records your account and the timestamp.</li>
-              <li>• Cannot be edited afterwards — only superseded.</li>
-            </ul>
-          </div>
         </section>
       </div>
 
@@ -339,39 +395,5 @@ export default function BaselinePage() {
         </div>
       </DialogModal>
     </div>
-  );
-}
-
-function ReviewBlock({
-  title,
-  count,
-  unit,
-  href,
-  tone = "ink",
-}: {
-  title: string;
-  count: number;
-  unit: string;
-  href: string;
-  tone?: "ink" | "amber" | "coral" | "lavender" | "teal";
-}) {
-  const tones = {
-    ink: "text-ink",
-    amber: "text-amber",
-    coral: "text-coral",
-    lavender: "text-lavender",
-    teal: "text-teal",
-  } as const;
-  return (
-    <Link
-      href={href}
-      className="group mt-px flex items-center justify-between gap-4 border border-rule bg-bg px-4 py-3.5 transition-colors hover:bg-surface-2"
-    >
-      <span className="text-sm text-ink-2 group-hover:text-ink">{title}</span>
-      <span className="flex items-baseline gap-2">
-        <span className={`font-display text-xl ${tones[tone]}`}>{count}</span>
-        <span className="mono text-[0.625rem] uppercase text-ink-4">{unit}</span>
-      </span>
-    </Link>
   );
 }

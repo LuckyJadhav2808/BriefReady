@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { useParams } from "next/navigation";
 import { parseAsString, parseAsStringLiteral, useQueryState } from "nuqs";
 import { useDebounce } from "use-debounce";
-import { Pencil, Search, Sparkles, Trash2 } from "lucide-react";
+import { Check, Pencil, Plus, Search, Sparkles, Trash2 } from "lucide-react";
 import { api, ClientApiError, CLASS_META } from "@/lib/client";
 import {
   Badge,
@@ -214,119 +214,97 @@ export default function EvidencePage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {node}
 
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <div className="label text-ink-4">Requirements &amp; Evidence</div>
-          <h1 className="mt-2 font-display text-2xl font-semibold tracking-tight text-ink">
-            Source ↔ Requirement Traceability
-          </h1>
-          <p className="mt-1 max-w-2xl text-sm text-ink-3">
-            Click any highlighted phrase on the left to jump to its requirement, or select
-            any text in the request to turn it into a verified requirement.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2 no-print">
-          <Button variant="outline" onClick={rerun} disabled={busy}>
-            <Sparkles className="h-3.5 w-3.5" />
-            <span>Re-run AI extraction</span>
-          </Button>
-          <Button
-            onClick={() => {
-              setDraftSpan("");
-              setCreating((v) => !v);
-            }}
-          >
-            {creating ? "Cancel" : "+ Add requirement"}
-          </Button>
-        </div>
-      </div>
-
-      {/* Interactive KPI Filter Cards */}
-      <section className="no-print grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {(
-          [
-            {
-              key: "all",
-              label: "All Requirements",
-              count: requirements.length,
-              sub: `${counts.reviewed} marked reviewed`,
-              cls: "border-rule bg-surface text-ink",
-            },
-            {
-              key: "confirmed",
-              label: "Confirmed",
-              count: counts.confirmed,
-              sub: "Explicitly stated by client",
-              cls: "border-teal/30 bg-teal-soft text-teal",
-            },
-            {
-              key: "unclear",
-              label: "Unclear",
-              count: counts.unclear,
-              sub: "Mentioned, needs clarity",
-              cls: "border-amber/30 bg-amber-soft text-amber",
-            },
-            {
-              key: "missing",
-              label: "Missing",
-              count: counts.missing,
-              sub: "Absent from request",
-              cls: "border-coral/30 bg-coral-soft text-coral",
-            },
-          ] as const
-        ).map((card) => {
-          const active = filter === card.key;
-          return (
-            <button
-              key={card.key}
-              type="button"
-              onClick={() => void setFilter(card.key)}
-              className={`rounded-2xl border px-4 py-3.5 text-left transition-all ${
-                card.cls
-              } ${
-                active
-                  ? "ring-2 ring-ink shadow-[var(--shadow-sm)]"
-                  : "opacity-85 hover:opacity-100"
-              }`}
+      {/* Unified Compact Header + Filter/Search Bar */}
+      <section className="no-print rounded-2xl border border-rule bg-surface px-4 py-4 shadow-[var(--shadow-sm)] sm:px-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h1 className="font-display text-xl font-semibold tracking-tight text-ink sm:text-2xl">
+              Requirements
+            </h1>
+            <p className="mt-0.5 text-xs text-ink-3 sm:text-sm">
+              Click highlighted text above to inspect a requirement, or highlight any phrase to add one.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button variant="outline" onClick={rerun} disabled={busy}>
+              <Sparkles className="h-3.5 w-3.5" />
+              <span>Re-extract</span>
+            </Button>
+            <Button
+              onClick={() => {
+                setDraftSpan("");
+                setCreating((v) => !v);
+              }}
             >
-              <div className="flex items-baseline justify-between">
-                <span className="font-display text-2xl font-semibold leading-none text-ink">
-                  {card.count}
-                </span>
-                {active && card.key !== "all" && (
-                  <span className="text-[0.625rem] font-semibold uppercase tracking-wider text-ink-3">
-                    Filtered
-                  </span>
-                )}
-              </div>
-              <div className="mt-1.5 text-xs font-semibold text-ink">{card.label}</div>
-              <div className="mt-0.5 text-[0.6875rem] text-ink-3">{card.sub}</div>
-            </button>
-          );
-        })}
-      </section>
-
-      {/* unified search bar */}
-      <div className="no-print flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rule bg-surface p-2.5">
-        <div className="relative flex min-w-[220px] flex-1 items-center">
-          <Search className="pointer-events-none absolute left-3 h-4 w-4 text-ink-4" />
-          <input
-            id="ev-search"
-            type="search"
-            value={query}
-            onChange={(e) => void setQuery(e.target.value)}
-            aria-label="Search requirements"
-            className="w-full rounded-xl bg-transparent py-2 pl-9 pr-3 text-sm text-ink placeholder:text-ink-4 focus:outline-none"
-            placeholder="Search title, description, category, or quoted span…"
-          />
+              <Plus className="h-3.5 w-3.5" />
+              <span>{creating ? "Cancel" : "Add requirement"}</span>
+            </Button>
+          </div>
         </div>
-        <span className="mono pr-2 text-xs text-ink-4">
-          {visible.length} of {requirements.length} shown
-        </span>
-      </div>
+
+        {/* Single-Row Status Filter Tabs + Inline Search */}
+        <div className="mt-3.5 flex flex-col gap-2.5 border-t border-rule pt-3 md:flex-row md:items-center md:justify-between">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {(
+              [
+                { key: "all", label: "All", count: requirements.length, dot: "" },
+                { key: "confirmed", label: "Confirmed", count: counts.confirmed, dot: "bg-teal" },
+                { key: "unclear", label: "Unclear", count: counts.unclear, dot: "bg-amber" },
+                { key: "missing", label: "Missing", count: counts.missing, dot: "bg-coral" },
+              ] as const
+            ).map((tab) => {
+              const active = filter === tab.key;
+              return (
+                <button
+                  key={tab.key}
+                  type="button"
+                  onClick={() => void setFilter(tab.key)}
+                  className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors ${
+                    active
+                      ? "border-ink bg-ink text-bg"
+                      : "border-rule bg-bg text-ink-3 hover:border-ink-4 hover:text-ink"
+                  }`}
+                >
+                  {tab.dot && (
+                    <span
+                      className={`h-1.5 w-1.5 rounded-full ${active ? "bg-bg" : tab.dot}`}
+                    />
+                  )}
+                  <span>{tab.label}</span>
+                  <span
+                    className={`mono text-[0.6875rem] ${
+                      active ? "text-bg/80" : "text-ink-4"
+                    }`}
+                  >
+                    {tab.count}
+                  </span>
+                </button>
+              );
+            })}
+            {requirements.length > 0 && (
+              <span className="ml-1 hidden text-[0.6875rem] text-ink-4 sm:inline">
+                · {counts.reviewed}/{requirements.length} reviewed
+              </span>
+            )}
+          </div>
+
+          <div className="relative w-full md:w-64">
+            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-4" />
+            <input
+              id="ev-search"
+              type="search"
+              value={query}
+              onChange={(e) => void setQuery(e.target.value)}
+              aria-label="Search requirements"
+              className="w-full rounded-lg border border-rule bg-bg py-1.5 pl-8 pr-3 text-xs text-ink placeholder:text-ink-4 focus:border-teal focus:outline-none"
+              placeholder="Search requirements…"
+            />
+          </div>
+        </div>
+      </section>
 
       {creating && (
         <CreateForm
@@ -347,13 +325,13 @@ export default function EvidencePage() {
         />
       )}
 
-      {/* side-by-side dynamic referencing: source spans <-> extracted requirements */}
-      <div className="grid gap-5 lg:grid-cols-2">
-        {/* LEFT — source document (verified spans + select-to-create) */}
-        <div className="rounded-2xl border border-rule bg-surface p-5 shadow-[var(--shadow-sm)] md:p-6">
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-rule pb-3">
+      {/* Stacked Full-Width Layout: Client Request Above -> Extracted Requirements Below */}
+      <div className="space-y-5">
+        {/* TOP — Original Client Request (full width, natural reading) */}
+        <section className="min-w-0 rounded-2xl border border-rule bg-surface p-5 shadow-[var(--shadow-sm)]">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-rule pb-3">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="label text-ink-4">Original client request</span>
+              <span className="label text-ink-4">Client request</span>
               {sources.length > 1 && (
                 <select
                   aria-label="Select source document"
@@ -397,7 +375,7 @@ export default function EvidencePage() {
                 }}
                 className="shrink-0 rounded-lg bg-ink px-2.5 py-1 text-[0.6875rem] font-semibold text-bg"
               >
-                + Create requirement from quote
+                + Add as requirement
               </button>
             </div>
           )}
@@ -411,9 +389,9 @@ export default function EvidencePage() {
           ) : (
             <div
               onMouseUp={handleSourceMouseUp}
-              className="max-h-[52vh] overflow-y-auto pr-2 lg:max-h-[68vh]"
+              className="max-h-72 overflow-y-auto rounded-xl border border-rule border-l-4 border-l-teal bg-bg px-5 py-4"
             >
-              <p className="whitespace-pre-wrap font-mono text-[0.875rem] leading-[2.1] text-ink-2">
+              <p className="whitespace-pre-wrap font-mono text-[0.875rem] leading-[1.9] text-ink-2">
                 {highlighted.map((slice, i) => {
                   if (slice.matches.length === 0) {
                     return <span key={i}>{slice.text}</span>;
@@ -438,7 +416,7 @@ export default function EvidencePage() {
                       title={
                         slice.matches.length > 1
                           ? `Linked to ${slice.matches.length} requirements — click to inspect`
-                          : "Show the requirement this supports"
+                          : "Jump to requirement"
                       }
                     >
                       {slice.text}
@@ -446,20 +424,18 @@ export default function EvidencePage() {
                   );
                 })}
               </p>
-              <div className="mt-5 border-t border-rule pt-4 text-[0.6875rem] leading-relaxed text-ink-4">
-                Highlighted spans were matched character-for-character against this text.
-                Unverified quotations are rejected rather than displayed as evidence.
-              </div>
             </div>
           )}
-        </div>
+        </section>
 
-        {/* RIGHT — requirements */}
-        <div className="rounded-2xl border border-rule bg-surface p-5 shadow-[var(--shadow-sm)] md:p-6">
-          <div className="label mb-4 flex items-center justify-between text-ink-4">
-            <span>Extracted requirements</span>
-            <span className="mono normal-case tracking-normal">
-              {counts.confirmed} / {counts.unclear} / {counts.missing}
+        {/* BOTTOM — Extracted Requirements (full width, natural flow) */}
+        <section className="min-w-0 rounded-2xl border border-rule bg-surface p-5 shadow-[var(--shadow-sm)]">
+          <div className="mb-3 flex items-center justify-between border-b border-rule pb-3">
+            <span className="label text-ink-4">
+              {visible.length} of {requirements.length} requirements
+            </span>
+            <span className="text-[0.6875rem] text-ink-4">
+              Click any item to locate quote
             </span>
           </div>
 
@@ -481,7 +457,7 @@ export default function EvidencePage() {
               }
             />
           ) : (
-            <ul className="max-h-[54vh] space-y-2.5 overflow-y-auto pr-1 lg:max-h-[70vh]">
+            <ul className="space-y-3">
               {visible.map((r) => (
                 <RequirementRow
                   key={r.id}
@@ -516,7 +492,7 @@ export default function EvidencePage() {
               ))}
             </ul>
           )}
-        </div>
+        </section>
       </div>
     </div>
   );
@@ -574,41 +550,52 @@ function RequirementRow({
   return (
     <li
       data-req-id={r.id}
-      className={`rounded-xl border border-rule bg-bg p-4 transition-all ${
+      className={`min-w-0 overflow-hidden rounded-xl border border-rule bg-bg p-4 transition-all ${
         selected ? "border-teal ring-1 ring-teal" : "hover:border-rule-strong"
       }`}
     >
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="flex items-start justify-between gap-3">
         <button type="button" onClick={onSelect} className="min-w-0 flex-1 text-left">
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
             <span
-              className={`rounded-full border px-2.5 py-0.5 text-[0.625rem] font-semibold uppercase tracking-[0.08em] ${meta.className}`}
+              className={`rounded-full border px-2 py-0.5 text-[0.625rem] font-semibold uppercase tracking-wider ${meta.className}`}
             >
               {meta.badge}
             </span>
-            <Badge
-              tone={
-                r.priority === "critical"
-                  ? "coral"
-                  : r.priority === "high"
-                    ? "amber"
-                    : r.priority === "low"
-                      ? "neutral"
-                      : "lavender"
-              }
-            >
-              {r.priority}
-            </Badge>
-            {r.origin === "user" && <Badge tone="lavender">Your edit</Badge>}
-            {r.reviewState === "reviewed" && <Badge tone="teal">Reviewed</Badge>}
+            {(r.priority === "critical" || r.priority === "high") && (
+              <Badge tone={r.priority === "critical" ? "coral" : "amber"}>
+                {r.priority}
+              </Badge>
+            )}
+            <span className="text-[0.6875rem] capitalize text-ink-4">
+              · {r.category.replace(/_/g, " ")}
+            </span>
+            {r.origin === "user" && (
+              <span className="text-[0.6875rem] text-lavender">· Edited</span>
+            )}
           </div>
-          <div className="mt-2 font-display text-base font-semibold leading-snug text-ink">
+          <div className="mt-1.5 font-display text-base font-semibold leading-snug text-ink">
             {r.title}
           </div>
-          <p className="mt-1 text-sm leading-relaxed text-ink-3">{r.description}</p>
+          <p className="mt-1 text-xs leading-relaxed text-ink-3 sm:text-sm">
+            {r.description}
+          </p>
         </button>
 
         <div className="flex shrink-0 items-center gap-1 no-print">
+          <button
+            type="button"
+            onClick={onReview}
+            title={r.reviewState === "reviewed" ? "Reviewed (click to undo)" : "Mark reviewed"}
+            aria-label={r.reviewState === "reviewed" ? "Undo review" : "Mark reviewed"}
+            className={`inline-flex h-7 w-7 items-center justify-center rounded-lg border transition-colors ${
+              r.reviewState === "reviewed"
+                ? "border-teal/40 bg-teal-soft text-teal"
+                : "border-rule bg-surface text-ink-3 hover:border-teal hover:text-teal"
+            }`}
+          >
+            <Check className="h-3.5 w-3.5" />
+          </button>
           <button
             type="button"
             onClick={() => {
@@ -619,17 +606,15 @@ function RequirementRow({
               setSpan(r.sourceSpan ?? "");
               onEdit();
             }}
-            className="inline-flex items-center gap-1 rounded-lg border border-rule bg-surface px-2.5 py-1 text-[0.625rem] font-semibold uppercase tracking-wider text-ink-3 hover:border-ink hover:text-ink"
+            title={editing ? "Close editor" : "Edit requirement"}
+            aria-label={editing ? "Close editor" : "Edit requirement"}
+            className={`inline-flex h-7 w-7 items-center justify-center rounded-lg border transition-colors ${
+              editing
+                ? "border-ink bg-ink text-bg"
+                : "border-rule bg-surface text-ink-3 hover:border-ink hover:text-ink"
+            }`}
           >
-            <Pencil className="h-3 w-3" />
-            {editing ? "Close" : "Edit"}
-          </button>
-          <button
-            type="button"
-            onClick={onReview}
-            className="rounded-lg border border-rule bg-surface px-2.5 py-1 text-[0.625rem] font-semibold uppercase tracking-wider text-ink-3 hover:border-teal hover:text-teal"
-          >
-            {r.reviewState === "reviewed" ? "Undo" : "Review"}
+            <Pencil className="h-3.5 w-3.5" />
           </button>
           {confirmDelete ? (
             <div className="inline-flex items-center gap-1 rounded-lg border border-coral/40 bg-coral-soft/60 px-2 py-1">
@@ -639,7 +624,7 @@ function RequirementRow({
                 disabled={busy}
                 className="text-[0.625rem] font-bold uppercase text-coral hover:underline"
               >
-                Confirm
+                Delete
               </button>
               <span className="text-ink-4">/</span>
               <button
@@ -654,63 +639,59 @@ function RequirementRow({
             <button
               type="button"
               aria-label="Delete requirement"
+              title="Delete requirement"
               onClick={() => setConfirmDelete(true)}
-              className="inline-flex items-center justify-center rounded-lg border border-rule bg-surface p-1.5 text-ink-3 hover:border-coral hover:text-coral"
+              className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-rule bg-surface text-ink-3 hover:border-coral hover:text-coral"
             >
-              <Trash2 className="h-3 w-3" />
+              <Trash2 className="h-3.5 w-3.5" />
             </button>
           )}
         </div>
       </div>
 
-      {/* evidence */}
-      <div className="mt-3 border-l-2 border-rule pl-3">
-        {r.sourceSpan ? (
-          <>
-            <div className="mono text-[0.625rem] uppercase tracking-wider text-teal">
-              evidence · span[{r.sourceStart}..{r.sourceEnd}]{" "}
-              {verified ? "✓ verified" : "⚠ check"}
-            </div>
-            <p className="mt-1 font-mono text-xs italic leading-relaxed text-ink-2">
+      {/* Clean Evidence Quote + Quick Status Bar */}
+      <div className="mt-3 flex flex-col gap-2.5 border-t border-rule/70 pt-2.5 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0 flex-1">
+          {r.sourceSpan ? (
+            <p className="truncate font-mono text-[0.75rem] italic text-ink-3" title={`“${r.sourceSpan}”`}>
+              <span className={verified ? "text-teal" : "text-amber"}>
+                {verified ? "✓" : "⚠"}
+              </span>{" "}
               “{r.sourceSpan}”
             </p>
-          </>
-        ) : (
-          <div className="mono text-[0.625rem] uppercase tracking-wider text-coral">
-            {r.classification === "missing"
-              ? "no source span — absent from the request"
-              : "unverified — flagged for human review"}
-          </div>
-        )}
-      </div>
+          ) : (
+            <p className="text-[0.75rem] text-ink-4">
+              {r.classification === "missing"
+                ? "Not mentioned in client request"
+                : "Needs client clarification"}
+            </p>
+          )}
+        </div>
 
-      <div className="mt-3.5 flex flex-wrap items-center gap-1.5 no-print">
-        <span className="mr-1 text-[0.6875rem] font-medium text-ink-4">Status:</span>
-        {(["confirmed", "unclear", "missing"] as const).map((c) => {
-          const isCurr = c === r.classification;
-          const activeCls =
-            c === "confirmed"
-              ? "border-teal/40 bg-teal-soft text-teal"
-              : c === "unclear"
-                ? "border-amber/40 bg-amber-soft text-amber"
-                : "border-coral/40 bg-coral-soft text-coral";
-          return (
-            <button
-              key={c}
-              type="button"
-              disabled={busy || isCurr}
-              onClick={() => onClassify(c)}
-              className={`rounded-full border px-2.5 py-0.5 text-[0.625rem] font-semibold uppercase tracking-wider transition-colors ${
-                isCurr
-                  ? activeCls
-                  : "border-rule bg-surface text-ink-4 hover:border-rule-strong hover:text-ink-2"
-              }`}
-            >
-              {c}
-            </button>
-          );
-        })}
-        <span className="mono ml-auto text-[0.625rem] text-ink-4">{r.category}</span>
+        <div className="inline-flex shrink-0 rounded-lg border border-rule bg-surface p-0.5 no-print">
+          {(["confirmed", "unclear", "missing"] as const).map((c) => {
+            const isCurr = c === r.classification;
+            const activeCls =
+              c === "confirmed"
+                ? "bg-teal-soft text-teal font-semibold"
+                : c === "unclear"
+                  ? "bg-amber-soft text-amber font-semibold"
+                  : "bg-coral-soft text-coral font-semibold";
+            return (
+              <button
+                key={c}
+                type="button"
+                disabled={busy || isCurr}
+                onClick={() => onClassify(c)}
+                className={`rounded-md px-2 py-0.5 text-[0.625rem] capitalize transition-colors ${
+                  isCurr ? activeCls : "text-ink-4 hover:text-ink"
+                }`}
+              >
+                {c}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {editing && (
