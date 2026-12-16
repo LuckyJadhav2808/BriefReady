@@ -180,10 +180,10 @@ export function OverviewWorkspace({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-6 overflow-x-hidden">
       {/* Header + Clarity-style View Switcher */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-4">
+        <div className="min-w-0">
           <h1 className="font-display text-[clamp(1.75rem,3.2vw,2.35rem)] font-semibold leading-tight tracking-[-0.02em] text-ink">
             Welcome back, {userName || "there"}
           </h1>
@@ -585,11 +585,11 @@ export function OverviewWorkspace({
               )}
             </div>
           ) : (
-            <div className="space-y-5">
+            <div className="min-w-0 space-y-5">
               {/* "Projects in Progress" Mini Ring Focus Strip */}
               {filteredProjects.length > 1 && (
-                <div className="rounded-2xl border border-rule bg-surface p-4 shadow-[var(--shadow-sm)]">
-                  <div className="mb-3 flex items-center justify-between">
+                <div className="min-w-0 overflow-hidden rounded-2xl border border-rule bg-surface p-4 shadow-[var(--shadow-sm)]">
+                  <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                     <span className="text-xs font-semibold uppercase tracking-wider text-ink-4">
                       Projects in progress
                     </span>
@@ -607,7 +607,7 @@ export function OverviewWorkspace({
                         <Link
                           key={`ring-${p.id}`}
                           href={`/app/projects/${p.id}`}
-                          className={`group flex items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 transition-all ${
+                          className={`group flex min-w-0 w-full items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 transition-all ${
                             isLead
                               ? "border-teal bg-teal text-bg shadow-[var(--shadow-sm)] hover:opacity-95"
                               : "border-rule bg-bg text-ink hover:border-teal/50 hover:bg-surface-2/60"
@@ -670,7 +670,7 @@ export function OverviewWorkspace({
                 </div>
               )}
 
-              <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="grid min-w-0 gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {filteredProjects.map((p) => {
                 const totalR = p.confirmed + p.unclear + p.missing;
                 const clarityItemPct =
@@ -691,9 +691,9 @@ export function OverviewWorkspace({
                 return (
                   <article
                     key={p.id}
-                    className="group flex flex-col justify-between rounded-2xl border border-rule bg-surface p-5 shadow-[var(--shadow-sm)] transition-all duration-150 hover:-translate-y-0.5 hover:border-rule-strong hover:shadow-[var(--shadow-md)]"
+                    className="group flex min-w-0 flex-col justify-between overflow-hidden rounded-2xl border border-rule bg-surface p-5 shadow-[var(--shadow-sm)] transition-all duration-150 hover:-translate-y-0.5 hover:border-rule-strong hover:shadow-[var(--shadow-md)]"
                   >
-                    <div>
+                    <div className="min-w-0">
                       <div className="flex items-center justify-between gap-2">
                         <span
                           className={`mono rounded-full border px-2.5 py-0.5 text-[0.625rem] font-semibold uppercase tracking-wider ${statusPill}`}
