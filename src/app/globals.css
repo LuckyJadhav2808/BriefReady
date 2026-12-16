@@ -3,9 +3,10 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /* ============================================================
-   BriefReady design tokens — Inspired by Woday.app
-   Clean macOS-native monochrome (#f5f5f5 / #fff / #000 / #757575)
-   paired with restrained semantic pastel accents.
+   BriefReady design tokens — Product Craft Colour System
+   Warm-stone neutral surfaces (#f7f6f2 / #fff) paired with
+   deep ink (#111315), black foreground arch in light mode,
+   and contrast-checked semantic accents.
    ============================================================ */
 :root {
   color-scheme: light;
@@ -13,77 +14,85 @@
   --font-sans-face: "Inter";
   --font-mono-face: "JetBrains Mono";
 
-  --bg: #f5f5f5;
-  --bg-deep: #ebebeb;
+  --bg: #f7f6f2;
+  --bg-deep: #edeae3;
   --surface: #ffffff;
-  --surface-2: #f7f7f7;
-  --ink: #0a0a0a;
-  --ink-2: #333333;
-  --ink-3: #757575;
-  --ink-4: #9e9e9e;
-  --rule: rgba(0, 0, 0, 0.08);
-  --rule-soft: rgba(0, 0, 0, 0.04);
-  --rule-strong: rgba(0, 0, 0, 0.2);
+  --surface-2: #f3f1ec;
+  --surface-inverse: #111315;
+  --on-inverse: #faf9f6;
 
-  --teal: #0f766e;
-  --teal-soft: #e6f4f1;
-  --amber: #b45309;
-  --amber-soft: #fef3e2;
-  --coral: #c83232;
-  --coral-soft: #feeaea;
-  --lavender: #4f46e5;
+  --ink: #111315;
+  --ink-2: #2f3337;
+  --ink-3: #595e65;
+  --ink-4: #6e747c;
+  --rule: rgba(17, 19, 21, 0.09);
+  --rule-soft: rgba(17, 19, 21, 0.05);
+  --rule-strong: rgba(17, 19, 21, 0.22);
+
+  --teal: #0d7369;
+  --teal-soft: #e4f4f1;
+  --amber: #a84c08;
+  --amber-soft: #fef2de;
+  --coral: #be262e;
+  --coral-soft: #fdeaea;
+  --lavender: #4338ca;
   --lavender-soft: #eef0ff;
+  --focus-ring: #0d7369;
 
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.04);
-  --shadow-md: 0 10px 30px -14px rgba(0, 0, 0, 0.12);
-  --shadow-lg: 0 24px 56px -28px rgba(0, 0, 0, 0.16);
+  --shadow-sm: 0 1px 2px rgba(17, 19, 21, 0.05);
+  --shadow-md: 0 10px 30px -14px rgba(17, 19, 21, 0.14);
+  --shadow-lg: 0 24px 56px -28px rgba(17, 19, 21, 0.18);
 
-  /* Atmospheric landscape & terrain tokens */
-  --sky-top: #ededed;
-  --sky-mid: #f5f5f5;
-  --sky-bottom: #fafafa;
-  --hill-1: #e4e4e7;
-  --hill-2: #d4d4d8;
-  --hill-3: #71717a;
-  --hill-4: #18181b;
+  /* Atmospheric landscape & black foreground arch (light) */
+  --sky-top: #efede7;
+  --sky-mid: #f7f6f2;
+  --sky-bottom: #fcfbf8;
+  --hill-1: #e4e1d8;
+  --hill-2: #c9c4b8;
+  --hill-3: #0d0f12;
+  --hill-4: #090a0c;
 }
 
 .dark {
   color-scheme: dark;
 
-  --bg: #0d0d0f;
-  --bg-deep: #070709;
-  --surface: #16161a;
-  --surface-2: #1e1e24;
-  --ink: #f5f5f7;
-  --ink-2: #c7c7cc;
-  --ink-3: #8e8e93;
-  --ink-4: #636366;
+  --bg: #0c0d10;
+  --bg-deep: #07080a;
+  --surface: #15171c;
+  --surface-2: #1d2027;
+  --surface-inverse: #f4f3ef;
+  --on-inverse: #111315;
+
+  --ink: #f4f3ef;
+  --ink-2: #c8c9ce;
+  --ink-3: #9498a1;
+  --ink-4: #767b85;
   --rule: rgba(255, 255, 255, 0.09);
   --rule-soft: rgba(255, 255, 255, 0.05);
   --rule-strong: rgba(255, 255, 255, 0.22);
 
-  --teal: #34d399;
-  --teal-soft: rgba(52, 211, 153, 0.14);
+  --teal: #2dd4bf;
+  --teal-soft: rgba(45, 212, 191, 0.14);
   --amber: #fbbf24;
   --amber-soft: rgba(251, 191, 36, 0.14);
-  --coral: #f87171;
-  --coral-soft: rgba(248, 113, 113, 0.14);
+  --coral: #fb7185;
+  --coral-soft: rgba(251, 113, 133, 0.14);
   --lavender: #818cf8;
   --lavender-soft: rgba(129, 140, 248, 0.14);
+  --focus-ring: #2dd4bf;
 
   --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.4);
-  --shadow-md: 0 12px 32px -16px rgba(0, 0, 0, 0.7);
+  --shadow-md: 0 12px 32px -16px rgba(0, 0, 0, 0.72);
   --shadow-lg: 0 28px 64px -36px rgba(0, 0, 0, 0.85);
 
   /* Atmospheric landscape & terrain tokens (dark) */
-  --sky-top: #121216;
-  --sky-mid: #16161b;
-  --sky-bottom: #1b1b21;
-  --hill-1: #202027;
-  --hill-2: #272730;
-  --hill-3: #32323d;
-  --hill-4: #121216;
+  --sky-top: #111318;
+  --sky-mid: #15171c;
+  --sky-bottom: #1a1d24;
+  --hill-1: #1f222b;
+  --hill-2: #272b36;
+  --hill-3: #323744;
+  --hill-4: #111318;
 }
 
 @theme inline {
@@ -127,6 +136,7 @@
     font-feature-settings: "ss01", "cv01";
     -webkit-font-smoothing: antialiased;
     overflow-x: hidden;
+    accent-color: var(--teal);
   }
   ::selection {
     background: var(--teal);
@@ -139,7 +149,7 @@
     font-optical-sizing: auto;
   }
   :focus-visible {
-    outline: 2px solid var(--teal);
+    outline: 2px solid var(--focus-ring);
     outline-offset: 2px;
     border-radius: 2px;
   }
