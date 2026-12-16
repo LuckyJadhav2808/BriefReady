@@ -107,7 +107,7 @@ export function Hero() {
   return (
     <section
       ref={heroRef}
-      className="relative bg-[#0d0f12] pb-14 pt-4 md:pb-20 md:pt-6"
+      className="relative bg-[#0d0f12] pb-6 pt-3 md:pb-8 md:pt-4"
     >
       <div className="relative mx-auto max-w-[1600px] px-4 md:px-8">
         {/* ---- Large rounded atmospheric canvas ---- */}

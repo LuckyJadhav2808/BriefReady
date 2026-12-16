@@ -193,10 +193,10 @@ export function ChapterAmbiguity() {
           {MARGINALIA.map((m, i) => (
             <motion.div
               key={m.head}
-              initial={{ opacity: 0, y: 16 }}
+              initial={{ opacity: 1, y: 10 }}
               whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: "-40px" }}
-              transition={{ duration: 0.5, delay: i * 0.1 }}
+              viewport={{ once: true, amount: 0.05 }}
+              transition={{ duration: 0.4, delay: i * 0.06 }}
               className="rounded-lg border border-rule bg-surface/60 p-4"
             >
               <div

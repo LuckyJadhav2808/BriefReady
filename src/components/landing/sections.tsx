@@ -202,10 +202,10 @@ export function Innovations() {
           {INNOVATIONS.map((inn, i) => (
             <motion.article
               key={inn.id}
-              initial={{ opacity: 0, y: 30 }}
+              initial={{ opacity: 1, y: 16 }}
               whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: "-80px" }}
-              transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
+              viewport={{ once: true, amount: 0.05 }}
+              transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
               className={`grid gap-8 border-b border-rule py-12 lg:grid-cols-12 lg:gap-12 ${
                 i % 2 === 1 ? "lg:[direction:rtl]" : ""
               }`}
@@ -331,10 +331,10 @@ export function HowItWorks() {
             {STEPS.map((s, i) => (
               <motion.li
                 key={s.n}
-                initial={{ opacity: 0, y: 20 }}
+                initial={{ opacity: 1, y: 12 }}
                 whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, margin: "-60px" }}
-                transition={{ duration: 0.55, delay: i * 0.08 }}
+                viewport={{ once: true, amount: 0.05 }}
+                transition={{ duration: 0.45, delay: i * 0.05 }}
                 className="group grid grid-cols-[4rem_1fr] gap-4 border-b border-rule py-7 transition-colors hover:bg-surface-2 md:grid-cols-[6rem_1fr] md:gap-8"
               >
                 <span className="font-display text-3xl leading-none text-ink-4 transition-colors group-hover:text-teal md:text-5xl">
@@ -408,10 +408,10 @@ export function Benefits() {
             {BENEFITS.map((b, i) => (
               <motion.div
                 key={b.h}
-                initial={{ opacity: 0, y: 18 }}
+                initial={{ opacity: 1, y: 12 }}
                 whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, margin: "-60px" }}
-                transition={{ duration: 0.55, delay: i * 0.08 }}
+                viewport={{ once: true, amount: 0.05 }}
+                transition={{ duration: 0.45, delay: i * 0.05 }}
                 className="grid grid-cols-[2.5rem_1fr] gap-4 border-t border-rule py-6 md:gap-6"
               >
                 <span className="mono text-xs text-ink-4">
@@ -438,61 +438,49 @@ export function Benefits() {
 
 export function FinalCta() {
   return (
-    <section
-      className="relative overflow-hidden border-b border-rule py-24 md:py-36"
-      style={{
-        background:
-          "linear-gradient(180deg, var(--bg) 0%, var(--sky-bottom) 65%, var(--sky-mid) 100%)",
-      }}
-    >
-      <div className="pointer-events-none absolute inset-0 hairline-grid opacity-35" />
+    <section className="relative overflow-hidden border-b border-white/10 bg-[#0d0f12] py-20 text-[#faf9f6] md:py-28">
       <svg
         aria-hidden
         viewBox="0 0 1440 220"
         preserveAspectRatio="none"
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-36 w-full opacity-70"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-36 w-full opacity-90"
       >
         <path
           d="M0 120 C 280 40, 580 170, 900 85 C 1140 25, 1300 100, 1440 60 L 1440 220 L 0 220 Z"
-          fill="var(--hill-1)"
+          fill="#15171c"
         />
         <path
           d="M0 155 C 340 195, 680 85, 1020 145 C 1200 175, 1340 130, 1440 145 L 1440 220 L 0 220 Z"
-          fill="var(--hill-2)"
+          fill="#1d2027"
         />
       </svg>
       <div className="relative z-10 mx-auto max-w-[1600px] px-5 text-center md:px-8">
         <motion.h2
-          initial={{ opacity: 0, y: 26 }}
+          initial={{ opacity: 1, y: 14 }}
           whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: "-80px" }}
-          transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
-          className="mx-auto max-w-4xl font-display text-[clamp(2.25rem,6vw,5rem)] font-semibold leading-[0.98] tracking-[-0.03em]"
+          viewport={{ once: true, amount: 0.05 }}
+          transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+          className="mx-auto max-w-4xl font-display text-[clamp(2.25rem,6vw,5rem)] font-semibold leading-[0.98] tracking-[-0.03em] text-[#faf9f6]"
         >
           Know what was agreed.
           <br />
-          <em className="italic text-teal">Clarify what wasn&apos;t.</em>
+          <em className="italic text-[#2dd4bf]">Clarify what wasn&apos;t.</em>
         </motion.h2>
-        <motion.div
-          initial={{ opacity: 0 }}
-          whileInView={{ opacity: 1 }}
-          transition={{ duration: 0.6, delay: 0.25 }}
-          className="mt-10 flex flex-wrap items-center justify-center gap-4"
-        >
+        <div className="mt-10 flex flex-wrap items-center justify-center gap-4">
           <Link
             href="/signup"
-            className="rounded-full bg-ink px-7 py-3.5 text-xs font-semibold text-bg transition-transform duration-150 hover:-translate-y-0.5"
+            className="rounded-full bg-white px-7 py-3.5 text-xs font-semibold text-[#0d0f12] transition-transform duration-150 hover:-translate-y-0.5 hover:bg-white/90"
           >
             Create your first brief
           </Link>
           <Link
             href="#how"
-            className="rounded-full border border-rule-strong bg-surface px-7 py-3.5 text-xs font-semibold text-ink transition-colors hover:bg-surface-2"
+            className="rounded-full border border-white/25 bg-white/10 px-7 py-3.5 text-xs font-semibold text-[#faf9f6] transition-colors hover:bg-white/15"
           >
             Explore how it works
           </Link>
-        </motion.div>
-        <p className="mx-auto mt-6 max-w-md text-sm text-ink-3">
+        </div>
+        <p className="mx-auto mt-6 max-w-md text-sm text-white/70">
           No credit card. Your first project, evidence ledger and baseline are
           free.
         </p>
