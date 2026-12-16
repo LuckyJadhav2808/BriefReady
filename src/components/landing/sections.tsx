@@ -39,23 +39,23 @@ export function SiteNav() {
 
   return (
     <header
-      className={`no-print sticky top-0 z-50 border-b transition-all duration-300 ${
+      className={`no-print sticky top-0 z-50 border-b bg-[#0d0f12] text-[#faf9f6] transition-all duration-300 ${
         scrolled
-          ? "border-rule bg-bg/92 backdrop-blur-md"
-          : "border-transparent bg-transparent"
+          ? "border-white/15 bg-[#0d0f12]/95 backdrop-blur-md"
+          : "border-white/10"
       }`}
     >
       <div className="mx-auto flex h-16 max-w-[1600px] items-center justify-between gap-3 px-4 sm:gap-6 sm:px-5 md:px-8">
-        <Link href="/" className="flex shrink-0 items-center gap-2.5 text-ink sm:gap-3">
-          <Mark className="h-5 w-5 text-teal" />
+        <Link href="/" className="flex shrink-0 items-center gap-2.5 text-[#faf9f6] sm:gap-3">
+          <Mark className="h-5 w-5 text-[#2dd4bf]" />
           <span className="font-display text-base font-semibold tracking-tight sm:text-lg">
-            Brief<span className="text-teal">Ready</span>
+            Brief<span className="text-[#2dd4bf]">Ready</span>
           </span>
         </Link>
 
         <nav
           aria-label="Primary"
-          className="hidden items-center gap-1 rounded-full border border-rule bg-surface/95 p-1 shadow-[var(--shadow-sm)] backdrop-blur-md md:flex"
+          className="hidden items-center gap-1 rounded-full border border-white/15 bg-white/10 p-1 shadow-[var(--shadow-sm)] backdrop-blur-md md:flex"
         >
           {links.map((l) => {
             const active = activeHref === l.href;
@@ -66,8 +66,8 @@ export function SiteNav() {
                 onClick={() => setActiveHref(l.href)}
                 className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition-all ${
                   active
-                    ? "bg-ink font-semibold text-bg shadow-[var(--shadow-sm)]"
-                    : "text-ink-3 hover:bg-surface-2 hover:text-ink"
+                    ? "bg-white font-semibold text-[#0d0f12] shadow-[var(--shadow-sm)]"
+                    : "text-white/75 hover:bg-white/10 hover:text-white"
                 }`}
               >
                 {l.label}
@@ -80,13 +80,13 @@ export function SiteNav() {
           <ThemeToggle />
           <Link
             href="/signin"
-            className="hidden rounded-full px-3 py-1.5 text-xs font-medium text-ink-2 transition-colors hover:bg-surface-2 hover:text-ink sm:inline-flex"
+            className="hidden rounded-full px-3 py-1.5 text-xs font-medium text-white/85 transition-colors hover:bg-white/10 hover:text-white sm:inline-flex"
           >
             Sign in
           </Link>
           <Link
             href="/signup"
-            className="rounded-full bg-ink px-3 py-1.5 text-xs font-semibold text-bg transition-transform duration-150 hover:-translate-y-px sm:px-4 sm:py-2"
+            className="rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-[#0d0f12] transition-transform duration-150 hover:-translate-y-px hover:bg-white/90 sm:px-4 sm:py-2"
           >
             Get started
           </Link>
@@ -95,23 +95,23 @@ export function SiteNav() {
             aria-label="Menu"
             aria-expanded={open}
             onClick={() => setOpen((v) => !v)}
-            className="flex h-9 w-9 flex-col items-center justify-center gap-1.5 rounded-xl border border-rule md:hidden"
+            className="flex h-9 w-9 flex-col items-center justify-center gap-1.5 rounded-xl border border-white/20 md:hidden"
           >
-            <span className="h-px w-4 bg-ink" />
-            <span className="h-px w-4 bg-ink" />
+            <span className="h-px w-4 bg-white" />
+            <span className="h-px w-4 bg-white" />
           </button>
         </div>
       </div>
 
       {open && (
-        <div className="border-t border-rule bg-bg px-5 py-4 md:hidden">
+        <div className="border-t border-white/10 bg-[#0d0f12] px-5 py-4 md:hidden">
           <div className="flex flex-col gap-3">
             {links.map((l) => (
               <a
                 key={l.href}
                 href={l.href}
                 onClick={() => setOpen(false)}
-                className="py-1 text-sm font-semibold uppercase tracking-[0.12em] text-ink-2"
+                className="py-1 text-sm font-semibold uppercase tracking-[0.12em] text-white/85"
               >
                 {l.label}
               </a>

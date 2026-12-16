@@ -106,10 +106,14 @@ export function Hero() {
 
   return (
     <section ref={heroRef} className="relative pb-14 pt-4 md:pb-20 md:pt-6">
-      <div className="mx-auto max-w-[1600px] px-4 md:px-8">
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-[#0d0f12] md:h-28"
+      />
+      <div className="relative mx-auto max-w-[1600px] px-4 md:px-8">
         {/* ---- Large rounded atmospheric canvas ---- */}
         <div
-          className="relative overflow-hidden rounded-[26px] border border-rule shadow-[var(--shadow-lg)] md:rounded-[38px]"
+          className="relative overflow-hidden rounded-[26px] border-2 border-ink shadow-[var(--shadow-lg)] dark:border dark:border-rule md:rounded-[38px]"
           style={{
             background:
               "linear-gradient(180deg, var(--sky-top) 0%, var(--sky-mid) 52%, var(--sky-bottom) 100%)",
