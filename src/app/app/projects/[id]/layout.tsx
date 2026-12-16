@@ -11,6 +11,19 @@ import {
   type ProjectNavGroup,
 } from "@/components/app/project-sidebar";
 
+function toSerializable<T>(value: T): T {
+  if (value instanceof Date) return value.toISOString() as unknown as T;
+  if (Array.isArray(value)) return value.map(toSerializable) as unknown as T;
+  if (value && typeof value === "object") {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(value)) {
+      out[k] = toSerializable(v);
+    }
+    return out as T;
+  }
+  return value;
+}
+
 export default async function ProjectLayout({
   children,
   params,
@@ -38,7 +51,7 @@ export default async function ProjectLayout({
   const queryClient = new QueryClient();
   queryClient.setQueryData(
     [`/api/projects/${id}`],
-    JSON.parse(JSON.stringify(bundle)),
+    toSerializable(bundle),
   );
 
   const groups: ProjectNavGroup[] = [

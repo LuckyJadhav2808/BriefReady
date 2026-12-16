@@ -1,132 +1,17 @@
 import { z } from "zod";
-import { and, desc, eq, ne } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
 import {
   activityLogs,
-  baselineVersions,
   clarificationQuestions,
   clientChecklistItems,
-  projects,
 } from "@/db/schema";
 import { ApiError, json, parse, rateLimit, route } from "@/lib/api";
-
-const PRIORITY_ORDER = { critical: 0, high: 1, medium: 2, low: 3 } as const;
-
-async function resolveSharedProject(token: string) {
-  if (!token || token.length < 16 || token.length > 128) {
-    throw new ApiError(404, "This clarification link is invalid or has been disabled.");
-  }
-  const rows = await db
-    .select({
-      id: projects.id,
-      name: projects.name,
-      client: projects.client,
-      status: projects.status,
-      shareEnabled: projects.shareEnabled,
-    })
-    .from(projects)
-    .where(and(eq(projects.shareToken, token), eq(projects.shareEnabled, true)))
-    .limit(1);
-
-  if (!rows.length) {
-    throw new ApiError(404, "This clarification link is invalid or has been disabled.");
-  }
-  return rows[0];
-}
+import { loadSharePortalData, resolveSharedProject } from "@/lib/share-portal";
 
 export const GET = route(async (_req, ctx) => {
   const { token } = await ctx.params;
-  const project = await resolveSharedProject(token);
-
-  const [qs, baselines, checklistItems, signoffLogs] = await Promise.all([
-    db
-      .select({
-        id: clarificationQuestions.id,
-        question: clarificationQuestions.question,
-        explanation: clarificationQuestions.explanation,
-        priority: clarificationQuestions.priority,
-        status: clarificationQuestions.status,
-        answer: clarificationQuestions.answer,
-        answeredOrigin: clarificationQuestions.answeredOrigin,
-        position: clarificationQuestions.position,
-      })
-      .from(clarificationQuestions)
-      .where(
-        and(
-          eq(clarificationQuestions.projectId, project.id),
-          ne(clarificationQuestions.status, "dismissed"),
-        ),
-      ),
-    db
-      .select({
-        version: baselineVersions.version,
-        title: baselineVersions.title,
-        approvedAt: baselineVersions.approvedAt,
-      })
-      .from(baselineVersions)
-      .where(eq(baselineVersions.projectId, project.id))
-      .orderBy(desc(baselineVersions.version))
-      .limit(1),
-    db
-      .select({
-        id: clientChecklistItems.id,
-        label: clientChecklistItems.label,
-        description: clientChecklistItems.description,
-        category: clientChecklistItems.category,
-        status: clientChecklistItems.status,
-        clientValue: clientChecklistItems.clientValue,
-        submittedAt: clientChecklistItems.submittedAt,
-        position: clientChecklistItems.position,
-      })
-      .from(clientChecklistItems)
-      .where(eq(clientChecklistItems.projectId, project.id))
-      .orderBy(clientChecklistItems.position, clientChecklistItems.createdAt),
-    db
-      .select({
-        detail: activityLogs.detail,
-        createdAt: activityLogs.createdAt,
-      })
-      .from(activityLogs)
-      .where(
-        and(
-          eq(activityLogs.projectId, project.id),
-          eq(activityLogs.action, "baseline.client_signed"),
-        ),
-      )
-      .orderBy(desc(activityLogs.createdAt))
-      .limit(1),
-  ]);
-
-  const sorted = [...qs].sort((a, b) => {
-    const d =
-      (PRIORITY_ORDER[a.priority as keyof typeof PRIORITY_ORDER] ?? 2) -
-      (PRIORITY_ORDER[b.priority as keyof typeof PRIORITY_ORDER] ?? 2);
-    if (d !== 0) return d;
-    return a.position - b.position;
-  });
-
-  const signoffDetail = signoffLogs[0]?.detail as
-    | { version?: number; signerName?: string; tradeOffChoice?: string }
-    | undefined;
-
-  return json({
-    project: {
-      name: project.name,
-      client: project.client,
-      status: project.status,
-    },
-    questions: sorted,
-    checklistItems,
-    latestBaseline: baselines[0] ?? null,
-    clientSignoff: signoffLogs[0]
-      ? {
-          version: signoffDetail?.version ?? baselines[0]?.version ?? 1,
-          signerName: signoffDetail?.signerName ?? "Client",
-          tradeOffChoice: signoffDetail?.tradeOffChoice ?? "standard",
-          signedAt: signoffLogs[0].createdAt,
-        }
-      : null,
-  });
+  return json(await loadSharePortalData(token));
 });
 
 const submitSchema = z
