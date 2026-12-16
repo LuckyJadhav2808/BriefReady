@@ -34,7 +34,7 @@ function Chapter({
   return (
     <section
       ref={ref}
-      className={`relative overflow-hidden border-b border-rule py-20 md:py-28 ${
+      className={`relative overflow-hidden border-b border-rule py-12 md:py-16 ${
         surface ? "bg-surface" : "bg-bg"
       }`}
     >
@@ -50,9 +50,9 @@ function Chapter({
           </div>
           <div className="min-w-0">
             <motion.div
-              initial={{ opacity: 0, y: 16 }}
-              animate={inView ? { opacity: 1, y: 0 } : {}}
-              transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
+              initial={{ opacity: 1, y: 10 }}
+              animate={inView ? { opacity: 1, y: 0 } : { opacity: 1, y: 0 }}
+              transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
             >
               <div className="label flex items-center gap-3 text-ink-4">
                 <span className="h-px w-10 bg-rule-strong" />
@@ -301,9 +301,9 @@ export function ChapterEvidence() {
               {EVIDENCE.map((e, i) => (
                 <motion.div
                   key={e.title}
-                  initial={{ opacity: 0, x: 18 }}
-                  animate={inView ? { opacity: 1, x: 0 } : {}}
-                  transition={{ duration: 0.5, delay: 0.12 + i * 0.12 }}
+                  initial={{ opacity: 1, x: 0 }}
+                  animate={inView ? { opacity: 1, x: 0 } : { opacity: 1, x: 0 }}
+                  transition={{ duration: 0.4, delay: 0.05 + i * 0.06 }}
                   className="rounded-lg border border-rule bg-bg p-4"
                 >
                   <div className="flex flex-wrap items-start justify-between gap-3">
@@ -339,15 +339,14 @@ export function ChapterEvidence() {
 
         {/* Animated linking rule */}
         <motion.div
-          initial={{ scaleX: 0 }}
-          animate={inView ? { scaleX: 1 } : {}}
-          transition={{ duration: 1.0, delay: 0.4, ease: [0.16, 1, 0.3, 1] }}
-          className="mx-auto mt-10 hidden h-px w-full origin-left bg-teal lg:block"
+          initial={{ scaleX: 1 }}
+          animate={{ scaleX: 1 }}
+          transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
+          className="mx-auto mt-8 hidden h-px w-full origin-left bg-teal lg:block"
         />
         <motion.p
-          initial={{ opacity: 0 }}
-          animate={inView ? { opacity: 1 } : {}}
-          transition={{ duration: 0.6, delay: 0.9 }}
+          initial={{ opacity: 1 }}
+          animate={{ opacity: 1 }}
           className="mt-3 hidden text-center text-xs uppercase tracking-[0.16em] text-ink-4 lg:block"
         >
           source → verified span → requirement → review state
@@ -552,9 +551,9 @@ export function ChapterDependencies() {
                   strokeWidth={isHot ? 2.2 : 1.4}
                   strokeOpacity={isHot ? 1 : 0.35}
                   markerEnd="url(#ar)"
-                  initial={{ pathLength: 0, opacity: 0 }}
-                  animate={inView ? { pathLength: 1, opacity: 1 } : {}}
-                  transition={{ duration: 0.7, delay: 0.4 + i * 0.14 }}
+                  initial={{ pathLength: 1, opacity: 1 }}
+                  animate={{ pathLength: 1, opacity: 1 }}
+                  transition={{ duration: 0.5 }}
                 />
               );
             })}
@@ -565,13 +564,9 @@ export function ChapterDependencies() {
               return (
                 <motion.g
                   key={n.label}
-                  initial={{ opacity: 0, y: 12 }}
-                  animate={
-                    inView
-                      ? { opacity: isDim ? 0.4 : 1, y: 0 }
-                      : {}
-                  }
-                  transition={{ duration: 0.45, delay: i * 0.1 }}
+                  initial={{ opacity: 1, y: 0 }}
+                  animate={{ opacity: isDim ? 0.4 : 1, y: 0 }}
+                  transition={{ duration: 0.35, delay: i * 0.05 }}
                   onClick={() => setActiveNode(n.id)}
                   style={{ cursor: "pointer" }}
                 >
@@ -723,9 +718,9 @@ export function ChapterScope() {
             return (
               <motion.div
                 key={d.text}
-                initial={{ opacity: 0, x: -16 }}
-                animate={inView ? { opacity: 1, x: 0 } : {}}
-                transition={{ duration: 0.48, delay: i * 0.12 }}
+                initial={{ opacity: 1, x: 0 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ duration: 0.4, delay: i * 0.06 }}
                 className="flex items-start gap-4 rounded-lg border border-rule bg-bg p-4 md:p-5"
                 style={{ borderLeftWidth: "4px", borderLeftColor: s.border }}
               >
@@ -790,9 +785,9 @@ export function ChapterResult() {
           {PIPELINE.map((p, i) => (
             <motion.div
               key={p.k}
-              initial={{ opacity: 0, y: 18 }}
-              animate={inView ? { opacity: 1, y: 0 } : {}}
-              transition={{ duration: 0.5, delay: i * 0.1 }}
+              initial={{ opacity: 1, y: 0 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.4, delay: i * 0.05 }}
               className="relative bg-bg p-5"
             >
               <div className="mono text-[0.625rem] text-ink-4">
@@ -810,9 +805,9 @@ export function ChapterResult() {
 
         {/* Converged brief plate framed by subtle horizon hills */}
         <motion.div
-          initial={{ opacity: 0, y: 24 }}
-          animate={inView ? { opacity: 1, y: 0 } : {}}
-          transition={{ duration: 0.7, delay: 0.35 }}
+          initial={{ opacity: 1, y: 0 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5 }}
           className="relative overflow-hidden rounded-2xl border border-rule bg-surface p-6 md:p-8"
         >
           <svg

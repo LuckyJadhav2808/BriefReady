@@ -217,6 +217,7 @@ export function Innovations() {
                     alt={inn.alt}
                     width={800}
                     height={640}
+                    loading="eager"
                     unoptimized
                     className="aspect-[5/4] w-full object-cover transition-transform duration-[1.2s] hover:scale-[1.03]"
                   />
