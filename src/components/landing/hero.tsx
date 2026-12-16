@@ -105,11 +105,10 @@ export function Hero() {
   const activeItem = HERO_ITEMS.find((x) => x.id === selectedId) ?? HERO_ITEMS[0];
 
   return (
-    <section ref={heroRef} className="relative pb-14 pt-4 md:pb-20 md:pt-6">
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-[#0d0f12] md:h-28"
-      />
+    <section
+      ref={heroRef}
+      className="relative bg-[#0d0f12] pb-14 pt-4 md:pb-20 md:pt-6"
+    >
       <div className="relative mx-auto max-w-[1600px] px-4 md:px-8">
         {/* ---- Large rounded atmospheric canvas ---- */}
         <div
